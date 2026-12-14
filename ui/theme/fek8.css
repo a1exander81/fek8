@@ -194,8 +194,8 @@ input[type="range"] { accent-color: var(--fs-flash); }
 .accordion, .label-wrap { color: var(--fs-text) !important; }
 
 /* ---------- Photos & Video: stage + panel */
-#fs-workspace { gap: 20px; align-items: stretch; }
-#fs-stage {
+:is(#fs-workspace, .fs-workspace) { gap: 20px; align-items: stretch; }
+:is(#fs-stage, .fs-stage) {
   background: var(--fs-stage); border: 1px solid var(--fs-line); border-radius: 24px;
   padding: 16px !important; gap: 12px !important; align-self: flex-start;
 }
@@ -203,7 +203,7 @@ input[type="range"] { accent-color: var(--fs-flash); }
 #fs-preview .image-container, #fs-preview .image-frame { background: transparent; }
 #fs-preview img { border-radius: 12px; object-fit: contain; }
 #fs-preview .empty, #fs-preview [data-testid="block-label"] { color: var(--fs-text-3); }
-#fs-stage .block, #fs-stage .form { background: transparent !important; }
+:is(#fs-stage, .fs-stage) .block, :is(#fs-stage, .fs-stage) .form { background: transparent !important; }
 #fs-preview-tools, #fs-trim { align-items: center; gap: 10px; }
 #fs-preview-tools > *, #fs-trim > * { flex: 0 0 auto !important; width: auto !important; }
 #fs-fake-preview { padding: 0 6px !important; }
@@ -213,15 +213,15 @@ input[type="range"] { accent-color: var(--fs-flash); }
 #fs-trim-text p { margin: 0; }
 #fs-face-pick { background: var(--fs-surface); border-radius: 16px; padding: 8px; border: 1px solid var(--fs-flash); }
 
-#fs-panel {
+:is(#fs-panel, .fs-panel) {
   background: var(--fs-surface); border: 1px solid var(--fs-line); border-radius: 24px;
   padding: 18px 16px !important; gap: 20px !important; align-self: flex-start;
 }
-#fs-panel .block, #fs-panel .form { background: transparent !important; }
+:is(#fs-panel, .fs-panel) .block, :is(#fs-panel, .fs-panel) .form { background: transparent !important; }
 .fs-section { background: transparent !important; border: 0 !important; gap: 8px !important; display: flex; flex-direction: column; }
 .fs-section > .styler, .fs-section .styler { background: transparent !important; gap: 8px !important; }
 .fs-heading { padding: 0 4px !important; }
-.fs-heading h3 { margin: 0 !important; font-size: 16px !important; font-weight: 650 !important; letter-spacing: -0.005em; color: var(--fs-text) !important; }
+.fs-heading :is(h2, h3) { margin: 0 !important; font-size: 16px !important; font-weight: 650 !important; letter-spacing: -0.005em; color: var(--fs-text) !important; }
 .fs-drop { background: var(--fs-surface-2) !important; border: 1.5px dashed var(--fs-line-strong) !important; border-radius: 16px !important; transition: border-color 150ms var(--fs-ease), background-color 150ms var(--fs-ease); }
 .fs-drop:hover { border-color: var(--fs-flash) !important; background: var(--fs-flash-wash) !important; }
 .fs-drop .wrap { color: var(--fs-text-2); font-size: 14px; }
@@ -237,13 +237,13 @@ input[type="range"] { accent-color: var(--fs-flash); }
 .fs-tools > * { flex: 0 0 auto !important; width: auto !important; }
 button.fs-quiet { background: var(--fs-surface-2) !important; color: var(--fs-text-2) !important; height: 32px; padding: 0 12px !important; font-size: 13px !important; }
 button.fs-quiet:hover:not(:disabled) { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
-#fs-stage button.fs-quiet { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
-#fs-stage button.fs-quiet:hover { background: var(--fs-surface-4) !important; }
+:is(#fs-stage, .fs-stage) button.fs-quiet { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
+:is(#fs-stage, .fs-stage) button.fs-quiet:hover { background: var(--fs-surface-4) !important; }
 button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !important; color: var(--fs-danger) !important; }
 
-#fs-action { gap: 10px !important; }
-#fs-start { height: 56px; font-size: 17px; font-weight: 700; letter-spacing: -0.005em; }
-#fs-start:hover:not(:disabled) { background: var(--fs-flash-hover) !important; }
+:is(#fs-action, .fs-action) { gap: 10px !important; }
+:is(#fs-start, .fs-start) { height: 56px; font-size: 17px; font-weight: 700; letter-spacing: -0.005em; }
+:is(#fs-start, .fs-start):hover:not(:disabled) { background: var(--fs-flash-hover) !important; }
 .fs-consent { margin: 10px 2px 0; color: var(--fs-text-2); font-size: 12.5px; line-height: 1.45; }
 .fs-consent strong { color: var(--fs-text); font-weight: 600; }
 
@@ -260,13 +260,15 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .eta-bar { background: var(--fs-flash-wash) !important; }
 
 @media (max-width: 1100px) {
-  #fs-workspace { flex-direction: column; }
-  #fs-stage, #fs-panel { width: 100% !important; min-width: 0 !important; }
+  :is(#fs-workspace, .fs-workspace) { flex-direction: column; }
+  :is(#fs-stage, .fs-stage), :is(#fs-panel, .fs-panel) { width: 100% !important; min-width: 0 !important; }
   #fs-results { flex-direction: column; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+  /* colour and opacity changes still show state; nothing moves */
+  *, *::before, *::after { transition-property: color, background-color, border-color, opacity !important; animation: none !important; scroll-behavior: auto !important; }
+  button.primary:active { transform: none !important; }
 }
 
 /* ---------- empty states: compact, and they say what goes there */
@@ -295,8 +297,8 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-local { color: var(--fs-text-2) !important; }
 
 /* tighter panel rhythm so Start sits in the first screen */
-#fs-panel { gap: 16px !important; padding: 16px 14px !important; }
-#fs-panel .block:not(.fs-drop):not(.fs-faces) { padding: 6px 6px !important; }
+:is(#fs-panel, .fs-panel) { gap: 16px !important; padding: 16px 14px !important; }
+:is(#fs-panel, .fs-panel) .block:not(.fs-drop):not(.fs-faces) { padding: 6px 6px !important; }
 .fs-section { gap: 6px !important; }
 
 /* ---------- narrow windows */
@@ -309,7 +311,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
   .fs-local svg { width: 16px; height: 16px; }
   .tabs .tab-container { gap: 0; }
   .tabs .tab-container button { padding: 0 11px !important; font-size: 13px; height: 34px; }
-  #fs-stage, #fs-panel { border-radius: 24px; }
+  :is(#fs-stage, .fs-stage), :is(#fs-panel, .fs-panel) { border-radius: 24px; }
   #fs-preview { height: 52vh !important; min-height: 260px; }
   #fs-preview > .empty::after { padding: 0 24px; text-align: center; }
 }
@@ -342,7 +344,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 /* 1. Start stays on screen once faces are loaded: the action pins to the panel's foot */
 /* Gradio's container is overflow:hidden, which disables sticky; clip keeps the clipping without that */
 .gradio-container { overflow: clip !important; }
-#fs-action {
+:is(#fs-action, .fs-action) {
   position: sticky; bottom: 0; z-index: 100; isolation: isolate;
   margin: 0 -14px !important; width: calc(100% + 28px) !important; max-width: none !important; padding: 14px 14px 16px !important; box-sizing: border-box;
   background: var(--fs-surface) !important; border-top: 1px solid var(--fs-line);
@@ -354,18 +356,18 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 #fs-face-pick { border-color: var(--fs-line) !important; }
 
 /* 4. an empty stage shows no video tools; phones keep the empty stage short */
-#fs-stage:has(#fs-preview > .empty) #fs-preview-tools,
-#fs-stage:has(#fs-preview > .empty) #fs-frame,
-#fs-stage:has(#fs-preview > .empty) #fs-trim { display: none !important; }
+:is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-preview-tools,
+:is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-frame,
+:is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-trim { display: none !important; }
 @media (max-width: 1100px) {
-  #fs-stage:has(#fs-preview > .empty) #fs-preview { height: 320px !important; min-height: 0; }
+  :is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-preview { height: 320px !important; min-height: 0; }
 }
 
 /* 6. one left inset for headings, labels and drop zones; text sits inside dropdowns */
-#fs-panel .block:not(.fs-drop):not(.fs-faces) { padding: 6px 0 !important; }
+:is(#fs-panel, .fs-panel) .block:not(.fs-drop):not(.fs-faces) { padding: 6px 0 !important; }
 .fs-heading { padding: 0 !important; }
-#fs-panel .wrap-inner { padding-left: 12px !important; padding-right: 8px !important; }
-#fs-panel .fs-more .block:not(.fs-faces) { padding: 6px 4px !important; }
+:is(#fs-panel, .fs-panel) .wrap-inner { padding-left: 12px !important; padding-right: 8px !important; }
+:is(#fs-panel, .fs-panel) .fs-more .block:not(.fs-faces) { padding: 6px 4px !important; }
 
 /* 7. on/off settings are the switch, not checkboxes (single checkboxes only, not option groups) */
 .block > label > input[type="checkbox"] {
@@ -496,3 +498,82 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
   .fs-cmp-tag { top: auto; bottom: 12px; }
   #fs-compare { padding: 10px !important; }
 }
+
+
+/* ======================================================================
+   Audit fixes (2026-12-15)
+   ====================================================================== */
+
+/* the app name is the page's h1; it keeps the small brand look */
+h1.fs-brand { margin: 0 !important; font-size: 17px !important; line-height: 1.2; }
+
+/* the sticky bar holds Start, Stop, the folder and the progress; the consent note scrolls with the panel */
+.fs-consent-block { padding: 0 2px !important; margin-top: -4px; }
+.fs-consent-block .fs-consent { margin: 0; }
+#fs-progress { padding: 0 !important; background: transparent !important; }
+#fs-progress:not(:has(.fs-prog)) { display: none !important; }
+@media (max-width: 720px) {
+  /* a phone screen is too short to give a third of it to a pinned bar */
+  :is(#fs-action, .fs-action) { position: static !important; border-top: 0; }
+}
+
+/* the progress bar under Start swap */
+.fs-prog { display: grid; gap: 7px; padding: 12px 14px; border-radius: 16px; background: var(--fs-surface-2); }
+.fs-prog-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.fs-prog-stage { font-size: 14px; font-weight: 600; color: var(--fs-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.fs-prog-file { font-weight: 500; color: var(--fs-text-2); }
+.fs-prog-of { font-weight: 500; color: var(--fs-text-3); }
+.fs-prog-pct { font-size: 14px; font-weight: 650; color: var(--fs-flash); font-variant-numeric: tabular-nums; flex: none; }
+.fs-prog-track { position: relative; height: 8px; border-radius: 999px; background: var(--fs-surface-4); overflow: hidden; }
+.fs-prog-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--fs-flash); transition: width 500ms linear; }
+.fs-prog-meta { font-size: 12.5px; color: var(--fs-text-2); font-variant-numeric: tabular-nums; }
+/* before the frame count is known: a short sliver travels the track */
+.fs-prog.is-busy .fs-prog-fill { width: 30%; animation: fs-prog-busy 1.4s var(--fs-ease) infinite; }
+@keyframes fs-prog-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+@media (prefers-reduced-motion: reduce) { .fs-prog.is-busy .fs-prog-fill { width: 100%; opacity: 0.35; transform: none; } }
+.fs-prog.is-done { background: var(--fs-flash-wash); border: 1px solid oklch(0.885 0.175 97 / 0.35); }
+.fs-prog.is-error { background: var(--fs-danger-wash); border: 1px solid oklch(0.74 0.15 25 / 0.35); }
+.fs-prog.is-error .fs-prog-stage { color: var(--fs-danger); }
+
+/* short explanations inside a panel: same voice as the consent note, inside the panel padding */
+.fs-note { margin: 0; color: var(--fs-text-2); font-size: 13.5px; line-height: 1.5; max-width: 62ch; }
+.fs-note strong { color: var(--fs-text); font-weight: 600; }
+
+/* drop zones on the other tabs say what goes there too */
+.fs-drop-set-src .wrap::after { content: "Drop photos or videos of one person"; }
+.fs-drop-set .wrap::after { content: "Drop a face set (.fsz) to edit it"; }
+.fs-drop-extras .wrap::after { content: "Drop photos or videos to process"; }
+#fs-sets-preview > .empty::after { content: "Add a video to pick faces from its frames"; font-size: 15px; color: var(--fs-text-2); }
+#fs-cam-preview > .empty::after { content: "Your camera picture shows here after Start camera"; font-size: 15px; color: var(--fs-text-2); }
+:is(#fs-sets-preview, #fs-cam-preview) > .empty { display: grid; place-content: center; gap: 12px; color: var(--fs-text-3); }
+:is(#fs-sets-preview, #fs-cam-preview) { background: transparent !important; min-height: 420px; }
+:is(#fs-sets-preview, #fs-cam-preview) img { border-radius: 12px; object-fit: contain; }
+/* the video frame tools only appear once there is a video */
+.fs-stage:has(#fs-sets-preview > .empty) > :not(#fs-sets-preview) { display: none !important; }
+#fs-extras-results:has(> .empty) { display: none !important; }
+#fs-tab-extras .fs-stage { gap: 16px !important; }
+
+/* Settings: one readable column, sections like the panel */
+.fs-settings { max-width: 720px; margin: 0 auto; width: 100%; gap: 22px !important; }
+.fs-settings .fs-section { gap: 4px !important; }
+.fs-settings .block:not(.fs-drop) { padding: 6px 0 !important; background: transparent !important; }
+
+/* HTML notes sit on the panel's own inset, not Gradio's extra 12px 14px */
+:is(#fs-panel, .fs-panel) .html-container.padding { padding: 0 !important; }
+:is(#fs-panel, .fs-panel) .block:has(> .html-container) { padding-top: 0 !important; padding-bottom: 0 !important; }
+
+/* a switch's hint goes under its label, so it never reads as part of the switch above */
+.block:has(> label > input[type="checkbox"]) { display: flex !important; flex-direction: column; }
+.block:has(> label > input[type="checkbox"]) > label { order: 1; }
+.block:has(> label > input[type="checkbox"]) > div:not(.wrap) { order: 2; padding-left: 58px; margin-top: -2px; }
+.block:has(> label > input[type="checkbox"]) > div:not(.wrap) p { margin: 0; font-size: 12.5px; color: var(--fs-text-3); }
+
+/* a face set with no faces yet shows no heading for them */
+.fs-set-faces:has(.fs-faces > .empty) { display: none !important; }
+
+/* slider reset buttons reach the 24px minimum target */
+button.reset-button { min-width: 28px; min-height: 28px; border-radius: 999px; }
+button.reset-button:hover { background: var(--fs-surface-3); }
+
+/* a quiet button that can't be pressed right now looks it (Stop before a swap starts) */
+button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }

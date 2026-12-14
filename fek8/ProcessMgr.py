@@ -354,8 +354,8 @@ class ProcessMgr():
             'execution_threads': self.num_threads
         })
         progress.update(1)
-        if self.progress_gradio is not None:
-            self.progress_gradio((progress.n, self.total_frames), desc='Processing', total=self.total_frames, unit='frames')
+        rate = progress.format_dict.get('rate')
+        fek8.globals.progress_state.update(done=progress.n, total=self.total_frames, rate=rate)
 
 
 

@@ -54,3 +54,6 @@ BATCH_IMAGE_CHAIN_PROCESSOR = None
 CFG: Settings = None
 
 
+
+# what the app shows while a swap runs (ui/tabs/swap_tab.py reads it, fek8/core.py and ProcessMgr.py write it)
+progress_state = {}

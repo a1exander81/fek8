@@ -6,9 +6,9 @@ import fek8.metadata
 import fek8.utilities as util
 import ui.globals as uii
 
-from ui.tabs.swap_tab import swap_tab
+from ui.tabs.swap_tab import swap_tab, reset_session as reset_swap_session
 from ui.tabs.livecam_tab import livecam_tab
-from ui.tabs.facemgr_tab import facemgr_tab
+from ui.tabs.facemgr_tab import facemgr_tab, reset_session as reset_faceset_session
 from ui.tabs.extras_tab import extras_tab
 from ui.tabs.settings_tab import settings_tab
 
@@ -78,15 +78,17 @@ def run():
         if server_port <= 0:
             server_port = None
         ssl_verify = False if server_name == '0.0.0.0' else True
-        with gr.Blocks(title='fek8', theme=gr.themes.Base(), css=mycss + theme_file('fek8.css'), js=theme_file('fek8.js', FORCE_DARK), delete_cache=(60, 86400)) as ui:
+        with gr.Blocks(title='fek8', theme=gr.themes.Base(font=[gr.themes.Font('-apple-system'), gr.themes.Font('BlinkMacSystemFont'), 'sans-serif'], font_mono=[gr.themes.Font('ui-monospace'), gr.themes.Font('Menlo'), 'monospace']), css=mycss + theme_file('fek8.css'), js=theme_file('fek8.js', FORCE_DARK), delete_cache=(60, 86400)) as ui:
             with gr.Row(elem_id="fs-topbar"):
-                    gr.HTML(f'<div class="fs-brand">{BRAND_MARK}<span>fek8</span></div>')
+                    gr.HTML(f'<h1 class="fs-brand">{BRAND_MARK}<span>fek8</span></h1>')
                     gr.HTML('<span class="fs-local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Runs on this Mac</span>', elem_id="versions")
             swap_tab()
             livecam_tab()
             facemgr_tab()
             extras_tab()
             settings_tab()
+            # a fresh page shows empty boxes, so the server forgets faces and targets from earlier visits
+            ui.load(fn=on_page_load)
         launch_browser = fek8.globals.CFG.launch_browser
 
         uii.ui_restart_server = False
@@ -106,6 +108,17 @@ def run():
             run_server = False
         ui.close()
 
+def on_page_load():
+    reset_swap_session()
+    reset_faceset_session()
+
+
 def show_msg(msg: str):
+    from ui.tabs import swap_tab
+    # during a swap the progress bar already says what is happening; only failures pop up
+    if swap_tab.is_processing:
+        if msg.strip().lower().startswith('failed'):
+            gr.Warning(msg.strip())
+        return
     gr.Info(msg)
 

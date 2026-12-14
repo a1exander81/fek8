@@ -167,6 +167,13 @@ def set_display_ui(function):
     call_display_ui = function
 
 
+def set_progress(stage: str, **values) -> None:
+    """Tell the app's progress bar what is happening now. A new stage restarts the frame count."""
+    import time as _time
+    fek8.globals.progress_state.update(stage=stage, done=0, total=0, rate=None, stage_started=_time.time())
+    fek8.globals.progress_state.update(values)
+
+
 def update_status(message: str) -> None:
     global call_display_ui
 
@@ -294,6 +301,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
         update_status('Processing image(s)')
         origimages = []
         fakeimages = []
+        set_progress('Swapping photos', unit='photos', file='', file_index=0, file_count=0)
         for f in imagefiles:
             origimages.append(f.filename)
             fakeimages.append(f.finalname)
@@ -312,6 +320,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                 v.endframe = get_video_frame_total(v.filename)
 
             is_streaming_only = output_method == "Virtual Camera"
+            set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
             if is_streaming_only == False:
                 update_status(f'Creating {os.path.basename(v.finalname)} with {fps} FPS...')
 
@@ -319,12 +328,14 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
             if is_streaming_only == False and fek8.globals.keep_frames or not use_new_method:
                 util.create_temp(v.filename)
                 update_status('Extracting frames...')
+                set_progress('Extracting frames from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                 ffmpeg.extract_frames(v.filename,v.startframe,v.endframe, fps)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
                     return
 
                 temp_frame_paths = util.get_temp_frame_paths(v.filename)
+                set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                 process_mgr.run_batch(temp_frame_paths, temp_frame_paths, fek8.globals.execution_threads)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
@@ -336,6 +347,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     print("Resorting frames to create video")
                     util.sort_rename_frames(extract_path)                                    
                 
+                set_progress('Making the video from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                 ffmpeg.create_video(v.filename, v.finalname, fps)
                 if not fek8.globals.keep_frames:
                     util.delete_temp_frames(temp_frame_paths[0])
@@ -347,6 +359,9 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                 process_mgr.run_batch_inmem(output_method, v.filename, v.finalname, v.startframe, v.endframe, fps,fek8.globals.execution_threads)
                 
             if not fek8.globals.processing:
+                # a stopped swap leaves a half-written video; don't leave it in the output folder
+                if os.path.isfile(v.finalname):
+                    os.remove(v.finalname)
                 end_processing('Processing stopped!')
                 return
             
@@ -359,6 +374,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     pathlib.Path(os.path.dirname(destination)).mkdir(parents=True, exist_ok=True)
 
                     update_status('Creating final GIF')
+                    set_progress('Making the GIF for', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                     ffmpeg.create_gif_from_video(video_file_name, destination)
                     if os.path.isfile(destination):
                         os.remove(video_file_name)
@@ -368,6 +384,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     pathlib.Path(os.path.dirname(destination)).mkdir(parents=True, exist_ok=True)
 
                     if not skip_audio:
+                        set_progress('Adding the sound back to', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                         ffmpeg.restore_audio(video_file_name, v.filename, v.startframe, v.endframe, destination)
                         if os.path.isfile(destination):
                             os.remove(video_file_name)

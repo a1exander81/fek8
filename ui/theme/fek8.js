@@ -34,7 +34,36 @@
     cmp._ready = true;
     sweep(cmp);
   });
-  new MutationObserver(setup).observe(document.body, { childList: true, subtree: true });
+  // Gradio renders after this runs and re-renders often, so these patches re-apply on every DOM change.
+  const dropNames = {
+    "fs-drop-src": "Drop face photos or a face set (.fsz)",
+    "fs-drop-dst": "Drop photos or videos",
+    "fs-drop-set-src": "Drop photos or videos of one person",
+    "fs-drop-set": "Drop a face set (.fsz) to edit it",
+    "fs-drop-extras": "Drop photos or videos to process",
+  };
+  const baseTitle = document.title || "fek8";
+  const patch = () => {
+    // Gradio measures tab widths with hidden copies of the tab bar; keep them out of focus and screen readers
+    document.querySelectorAll(".tab-container.visually-hidden").forEach((el) => {
+      if (!el.inert) { el.inert = true; el.setAttribute("aria-hidden", "true"); }
+    });
+    // the visible drop-zone text is drawn in CSS, so give each zone the same accessible name
+    for (const [cls, name] of Object.entries(dropNames)) {
+      document.querySelectorAll(`.${cls} button.boundedheight, .${cls} input[type="file"]`).forEach((el) => {
+        if (el.getAttribute("aria-label") !== name) el.setAttribute("aria-label", name);
+      });
+    }
+    // one main landmark around the tabs
+    const app = document.querySelector(".gradio-container main, .gradio-container .main");
+    if (app && !app.getAttribute("role") && app.tagName !== "MAIN") app.setAttribute("role", "main");
+    // the browser tab shows swap progress, so it can be followed from another window
+    const prog = document.querySelector("#fs-progress .fs-prog[data-pct]");
+    const want = prog ? `${prog.dataset.pct}% · ${baseTitle}` : document.querySelector("#fs-progress .fs-prog.is-done") ? `Done · ${baseTitle}` : baseTitle;
+    if (document.title !== want) document.title = want;
+  };
+  new MutationObserver(() => { setup(); patch(); }).observe(document.body, { childList: true, subtree: true });
+  patch();
 
   // drag anywhere on the picture
   document.addEventListener("pointerdown", (e) => {

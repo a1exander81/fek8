@@ -6,21 +6,21 @@ import fek8.util_ffmpeg as ffmpeg
 import fek8.globals
 from fek8.utilities import clean_dir
 
-frame_filters_map = { 
-    "Colorize B/W Images (Deoldify Artistic)" : {"colorizer" : {"subtype": "deoldify_artistic"}},
-    "Colorize B/W Images (Deoldify Stable)" : {"colorizer" : {"subtype": "deoldify_stable"}},
-    "Background remove" : {"removebg" : {"subtype": ""}},
-    "Filter Stylize" : {"filter_generic" : {"subtype" : "stylize" }},
-    "Filter Detail Enhance" : {"filter_generic" : {"subtype" : "detailenhance" }},
-    "Filter Pencil Sketch" : {"filter_generic" : {"subtype" : "pencil" }},
-    "Filter Cartoon" : {"filter_generic" : {"subtype" : "cartoon" }},
-    "Filter C64" : {"filter_generic" : {"subtype" : "C64" }}
+frame_filters_map = {
+    "Colorize black and white (DeOldify artistic)" : {"colorizer" : {"subtype": "deoldify_artistic"}},
+    "Colorize black and white (DeOldify stable)" : {"colorizer" : {"subtype": "deoldify_stable"}},
+    "Remove background" : {"removebg" : {"subtype": ""}},
+    "Stylize" : {"filter_generic" : {"subtype" : "stylize" }},
+    "Detail enhance" : {"filter_generic" : {"subtype" : "detailenhance" }},
+    "Pencil sketch" : {"filter_generic" : {"subtype" : "pencil" }},
+    "Cartoon" : {"filter_generic" : {"subtype" : "cartoon" }},
+    "C64 look" : {"filter_generic" : {"subtype" : "C64" }}
     }
 
 frame_upscalers_map = {
-    "ESRGAN x2" : {"upscale" : {"subtype": "esrganx2"}},
-    "ESRGAN x4" : {"upscale" : {"subtype": "esrganx4"}},
-    "LSDIR x4" : {"upscale" : {"subtype": "lsdirx4"}}
+    "ESRGAN 2x" : {"upscale" : {"subtype": "esrganx2"}},
+    "ESRGAN 4x" : {"upscale" : {"subtype": "esrganx4"}},
+    "LSDIR 4x" : {"upscale" : {"subtype": "lsdirx4"}}
 }
 
 def extras_tab():
@@ -31,70 +31,47 @@ def extras_tab():
     for f in frame_upscalers_map.keys():
         upscalernames.append(f)
 
-    with gr.Tab("Extras"):
-        with gr.Row():
-            files_to_process = gr.Files(label='File(s) to process', file_count="multiple", file_types=["image", "video"])
-        with gr.Row(variant='panel'):
-            with gr.Accordion(label="Video/GIF", open=False):
-                with gr.Row(variant='panel'):
-                    with gr.Column():
-                        gr.Markdown("""
-                                    # Poor man's video editor
-                                    Re-encoding uses your configuration from the Settings Tab.
-    """)
-                    with gr.Column():
-                        cut_start_time = gr.Slider(0, 1000000, value=0, label="Start Frame", step=1.0, interactive=True)
-                    with gr.Column():
-                        cut_end_time = gr.Slider(1, 1000000, value=1, label="End Frame", step=1.0, interactive=True)
-                    with gr.Column():
-                        extras_chk_encode = gr.Checkbox(label='Re-encode videos (necessary for videos with different codecs)', value=False)
-                        start_cut_video = gr.Button("Cut video")
-                        start_extract_frames = gr.Button("Extract frames")
-                        start_join_videos = gr.Button("Join videos")
+    # Same layout as Photos & Video: the files are the stage, the tools sit in one panel beside it.
+    with gr.Tab("Extras", elem_id="fs-tab-extras"):
+        with gr.Row(elem_classes=["fs-workspace"], equal_height=False):
+            with gr.Column(scale=3, elem_classes=["fs-stage"], min_width=480):
+                files_to_process = gr.Files(label='Files to process', show_label=False, file_count="multiple", file_types=["image", "video"], elem_classes=["fs-drop", "fs-drop-extras"], height=110)
+                extra_files_output = gr.Files(label='Finished files', file_count="multiple", elem_id="fs-extras-results")
+                with gr.Row(elem_classes=["fs-tools"]):
+                    gr.Button("Open output folder", size='sm', elem_classes=["fs-quiet"], min_width=140).click(fn=lambda: util.open_folder(fek8.globals.output_path))
 
-                with gr.Row(variant='panel'):
-                    with gr.Column():
-                        gr.Markdown("""
-                                    # Create video/gif from images
-    """)
-                    with gr.Column():
-                        extras_fps = gr.Slider(minimum=0, maximum=120, value=30, label="Video FPS", step=1.0, interactive=True)
-                        extras_images_folder = gr.Textbox(show_label=False, placeholder="/content/", interactive=True)
-                    with gr.Column():
-                        extras_chk_creategif = gr.Checkbox(label='Create GIF from video', value=False)
-                        extras_create_video=gr.Button("Create")
-                with gr.Row(variant='panel'):
-                    with gr.Column():
-                        gr.Markdown("""
-                                    # Create video from gif
-    """)
-                    with gr.Column():
-                        extras_video_fps = gr.Slider(minimum=0, maximum=120, value=0, label="Video FPS", step=1.0, interactive=True)
-                    with gr.Column():
-                        extras_create_video_from_gif=gr.Button("Create")
-                with gr.Row(variant='panel'):
-                    with gr.Column(scale=2):
-                        gr.Markdown("""
-                                    # Repair video
+            with gr.Column(scale=2, elem_classes=["fs-panel"], min_width=380):
+                with gr.Group(elem_classes=["fs-section"]):
+                    gr.Markdown("## Whole-frame effects", elem_classes=["fs-heading"])
+                    filterselection = gr.Dropdown(filternames, value="None", label="Color or filter", interactive=True)
+                    upscalerselection = gr.Dropdown(upscalernames, value="None", label="Upscaler", interactive=True)
+                with gr.Column(elem_classes=["fs-action"]):
+                    start_frame_process = gr.Button("Apply to files", variant='primary', elem_classes=["fs-start"])
 
-                                    Uses FFMpeg to fix corrupt videos. 
-    """)
-                    with gr.Column():
-                        extras_repair_video=gr.Button("Repair")
+                with gr.Accordion(label="Trim, join or extract video", open=False, elem_classes=["fs-more"]):
+                    gr.HTML('<p class="fs-note">Re-encoding uses the video settings in Settings.</p>')
+                    cut_start_time = gr.Slider(0, 1000000, value=0, label="Start frame", step=1.0, interactive=True)
+                    cut_end_time = gr.Slider(1, 1000000, value=1, label="End frame", step=1.0, interactive=True)
+                    extras_chk_encode = gr.Checkbox(label='Re-encode', info="Needed when joining videos with different codecs", value=False)
+                    with gr.Row(elem_classes=["fs-tools"]):
+                        start_cut_video = gr.Button("Trim", size='sm', elem_classes=["fs-quiet"], min_width=70)
+                        start_join_videos = gr.Button("Join", size='sm', elem_classes=["fs-quiet"], min_width=70)
+                        start_extract_frames = gr.Button("Extract frames", size='sm', elem_classes=["fs-quiet"], min_width=120)
 
+                with gr.Accordion(label="Make a video or GIF", open=False, elem_classes=["fs-more"]):
+                    extras_images_folder = gr.Textbox(label="Folder of images", placeholder="/path/to/folder", interactive=True)
+                    extras_fps = gr.Slider(minimum=0, maximum=120, value=30, label="Frames per second", step=1.0, interactive=True)
+                    extras_chk_creategif = gr.Checkbox(label='Make a GIF instead of a video', value=False)
+                    with gr.Row(elem_classes=["fs-tools"]):
+                        extras_create_video = gr.Button("Make from images", size='sm', elem_classes=["fs-quiet"], min_width=150)
+                    extras_video_fps = gr.Slider(minimum=0, maximum=120, value=0, label="Frames per second for a GIF", info="0 keeps the GIF's own speed", step=1.0, interactive=True)
+                    with gr.Row(elem_classes=["fs-tools"]):
+                        extras_create_video_from_gif = gr.Button("Turn GIF into video", size='sm', elem_classes=["fs-quiet"], min_width=150)
 
-        with gr.Row(variant='panel'):
-            with gr.Accordion(label="Full frame processing", open=True):
-                with gr.Row(variant='panel'):
-                    filterselection = gr.Dropdown(filternames, value="None", label="Colorizer/FilterFX", interactive=True)
-                    upscalerselection = gr.Dropdown(upscalernames, value="None", label="Enhancer", interactive=True)
-                with gr.Row(variant='panel'):
-                    start_frame_process=gr.Button("Start processing")
-
-        with gr.Row():
-            gr.Button("👀 Open Output Folder", size='sm').click(fn=lambda: util.open_folder(fek8.globals.output_path))
-        with gr.Row():
-            extra_files_output = gr.Files(label='Resulting output files', file_count="multiple")
+                with gr.Accordion(label="Repair a video", open=False, elem_classes=["fs-more"]):
+                    gr.HTML('<p class="fs-note">Rewrites a damaged video file with FFmpeg so it plays again.</p>')
+                    with gr.Row(elem_classes=["fs-tools"]):
+                        extras_repair_video = gr.Button("Repair", size='sm', elem_classes=["fs-quiet"], min_width=80)
 
     start_cut_video.click(fn=on_cut_video, inputs=[files_to_process, cut_start_time, cut_end_time, extras_chk_encode], outputs=[extra_files_output])
     start_extract_frames.click(fn=on_extras_extract_frames, inputs=[files_to_process], outputs=[extra_files_output])
@@ -117,7 +94,7 @@ def on_cut_video(files, cut_start_frame, cut_end_frame, reencode):
         if os.path.isfile(destfile):
             resultfiles.append(destfile)
         else:
-            gr.Error('Cutting video failed!')
+            gr.Warning('Trimming failed. Try again with Re-encode on.')
     return resultfiles
 
 
@@ -135,7 +112,7 @@ def on_join_videos(files, chk_encode):
     if os.path.isfile(destfile):
         resultfiles.append(destfile)
     else:
-        gr.Error('Joining videos failed!')
+        gr.Warning('Joining failed. Try again with Re-encode on.')
     return resultfiles
 
 def on_extras_create_video_from_gif(files,fps):
@@ -166,7 +143,7 @@ def on_extras_repair_video(files):
         if os.path.isfile(destfile):
             resultfiles.append(destfile)
         else:
-            gr.Error('Repairing video failed!')
+            gr.Warning('This video could not be repaired.')
     return resultfiles
 
 
