@@ -174,6 +174,15 @@ def set_progress(stage: str, **values) -> None:
     fek8.globals.progress_state.update(values)
 
 
+def record_failure(filename: str, problem: str) -> None:
+    """Remember a file that did not come out right, so the app doesn't report it as done."""
+    fek8.globals.progress_state.setdefault('failed', []).append((os.path.basename(filename), problem))
+
+
+def has_output(path: str) -> bool:
+    return os.path.isfile(path) and os.path.getsize(path) > 0
+
+
 def update_status(message: str) -> None:
     global call_display_ui
 
@@ -307,6 +316,10 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
             fakeimages.append(f.finalname)
 
         process_mgr.run_batch(origimages, fakeimages, fek8.globals.execution_threads)
+        if fek8.globals.processing:
+            for f in imagefiles:
+                if not has_output(f.finalname):
+                    record_failure(f.filename, 'not saved')
         origimages.clear()
         fakeimages.clear()
 
@@ -348,7 +361,8 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     util.sort_rename_frames(extract_path)                                    
                 
                 set_progress('Making the video from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
-                ffmpeg.create_video(v.filename, v.finalname, fps)
+                if not ffmpeg.create_video(v.filename, v.finalname, fps):
+                    record_failure(v.filename, 'the video could not be made')
                 if not fek8.globals.keep_frames:
                     util.delete_temp_frames(temp_frame_paths[0])
             else:
@@ -357,6 +371,12 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                 else:
                     skip_audio = fek8.globals.skip_audio
                 process_mgr.run_batch_inmem(output_method, v.filename, v.finalname, v.startframe, v.endframe, fps,fek8.globals.execution_threads)
+                if process_mgr.write_error is not None:
+                    # the encoder failed: what was written is unusable, so drop it and move on to the next file
+                    record_failure(v.filename, 'the video could not be written')
+                    if os.path.isfile(v.finalname):
+                        os.remove(v.finalname)
+                    continue
                 
             if not fek8.globals.processing:
                 # a stopped swap leaves a half-written video; don't leave it in the output folder
@@ -385,14 +405,21 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
 
                     if not skip_audio:
                         set_progress('Adding the sound back to', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
-                        ffmpeg.restore_audio(video_file_name, v.filename, v.startframe, v.endframe, destination)
-                        if os.path.isfile(destination):
+                        if ffmpeg.restore_audio(video_file_name, v.filename, v.startframe, v.endframe, destination) and has_output(destination):
                             os.remove(video_file_name)
+                        else:
+                            # keep the swapped video rather than lose it: saved, but silent
+                            if os.path.isfile(destination):
+                                os.remove(destination)
+                            shutil.move(video_file_name, destination)
+                            record_failure(v.filename, 'saved without sound')
                     else:
                         shutil.move(video_file_name, destination)
 
             elif is_streaming_only == False:
                 update_status(f'Failed processing {os.path.basename(v.finalname)}!')
+                if not any(name == os.path.basename(v.filename) for name, _ in fek8.globals.progress_state.get('failed', [])):
+                    record_failure(v.filename, 'not saved')
             elapsed_time = time() - start_processing
             average_fps = (v.endframe - v.startframe) / elapsed_time
             update_status(f'\nProcessing {os.path.basename(destination)} took {elapsed_time:.2f} secs, {average_fps:.2f} frames/s')

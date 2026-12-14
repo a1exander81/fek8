@@ -577,3 +577,10 @@ button.reset-button:hover { background: var(--fs-surface-3); }
 
 /* a quiet button that can't be pressed right now looks it (Stop before a swap starts) */
 button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }
+
+/* face rows wrap to the panel width: 64px faces, as many per row as fit (never a sideways scroll) */
+.fs-faces .grid-container { grid-template-columns: repeat(auto-fill, 64px) !important; justify-content: start; gap: 10px !important; }
+.fs-faces .grid-wrap { overflow-x: hidden !important; }
+
+/* a finished run with files to check is not the celebratory yellow */
+.fs-prog.is-done.has-problems { background: var(--fs-surface-2); border-color: var(--fs-line-strong); }

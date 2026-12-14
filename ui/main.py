@@ -6,9 +6,9 @@ import fek8.metadata
 import fek8.utilities as util
 import ui.globals as uii
 
-from ui.tabs.swap_tab import swap_tab, reset_session as reset_swap_session
+from ui.tabs.swap_tab import swap_tab
 from ui.tabs.livecam_tab import livecam_tab
-from ui.tabs.facemgr_tab import facemgr_tab, reset_session as reset_faceset_session
+from ui.tabs.facemgr_tab import facemgr_tab
 from ui.tabs.extras_tab import extras_tab
 from ui.tabs.settings_tab import settings_tab
 
@@ -78,6 +78,7 @@ def run():
         if server_port <= 0:
             server_port = None
         ssl_verify = False if server_name == '0.0.0.0' else True
+        uii.ui_load_hooks.clear()
         with gr.Blocks(title='fek8', theme=gr.themes.Base(font=[gr.themes.Font('-apple-system'), gr.themes.Font('BlinkMacSystemFont'), 'sans-serif'], font_mono=[gr.themes.Font('ui-monospace'), gr.themes.Font('Menlo'), 'monospace']), css=mycss + theme_file('fek8.css'), js=theme_file('fek8.js', FORCE_DARK), delete_cache=(60, 86400)) as ui:
             with gr.Row(elem_id="fs-topbar"):
                     gr.HTML(f'<h1 class="fs-brand">{BRAND_MARK}<span>fek8</span></h1>')
@@ -87,8 +88,9 @@ def run():
             facemgr_tab()
             extras_tab()
             settings_tab()
-            # a fresh page shows empty boxes, so the server forgets faces and targets from earlier visits
-            ui.load(fn=on_page_load)
+            # a newly opened page shows the shared workspace (faces, targets, face-set draft)
+            for fn, outputs in uii.ui_load_hooks:
+                ui.load(fn=fn, outputs=outputs, show_progress='hidden')
         launch_browser = fek8.globals.CFG.launch_browser
 
         uii.ui_restart_server = False
@@ -107,11 +109,6 @@ def run():
             print("Keyboard interruption in main thread... closing server.")
             run_server = False
         ui.close()
-
-def on_page_load():
-    reset_swap_session()
-    reset_faceset_session()
-
 
 def show_msg(msg: str):
     from ui.tabs import swap_tab

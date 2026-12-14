@@ -4,6 +4,7 @@ import cv2
 import gradio as gr
 import fek8.utilities as util
 import fek8.globals
+import ui.globals
 from fek8.face_util import extract_face_images
 from fek8.capturer import get_video_frame, get_video_frame_total
 from typing import List, Tuple, Optional
@@ -34,7 +35,7 @@ def facemgr_tab() -> None:
                     fb_files = gr.Files(label='Photos or videos of the person', show_label=False, file_count="multiple", file_types=["image", "video"], interactive=True, elem_classes=["fs-drop", "fs-drop-set-src"], height=110)
                 with gr.Group(elem_classes=["fs-section", "fs-set-faces"]):
                     gr.Markdown("## Faces in this set", elem_classes=["fs-heading"])
-                    faces = gr.Gallery(label="Faces in this set", show_label=False, allow_preview=True, preview=False, height=128, object_fit="cover", columns=64, elem_classes=["fs-faces"])
+                    faces = gr.Gallery(label="Faces in this set", show_label=False, allow_preview=True, preview=False, height=148, object_fit="cover", columns=5, elem_classes=["fs-faces"])
                     with gr.Row(elem_classes=["fs-tools"]):
                         fb_remove = gr.Button("Remove", size='sm', elem_classes=["fs-quiet"], min_width=60)
                         fb_clear = gr.Button("Clear all", size='sm', elem_classes=["fs-quiet", "fs-danger"], min_width=60)
@@ -46,6 +47,7 @@ def facemgr_tab() -> None:
                     with gr.Row(elem_classes=["fs-tools"]):
                         gr.Button("Open output folder", size='sm', elem_classes=["fs-quiet"], min_width=140).click(fn=lambda: util.open_folder(fek8.globals.output_path))
 
+    ui.globals.ui_load_hooks.append((restore_session, [faces]))
     fb_facesetfile.change(fn=on_faceset_changed, inputs=[fb_facesetfile], outputs=[faces])
     fb_files.change(fn=on_fb_files_changed, inputs=[fb_files], outputs=[faces, videoimagefst, frame_num_fst, fb_cutfromframe])
     fb_update.click(fn=on_update_clicked, outputs=[fb_facesetfile])
@@ -56,11 +58,9 @@ def facemgr_tab() -> None:
     faces.select(fn=on_face_selected)
 
 
-def reset_session():
-    global selected_face_index
-    thumbs.clear()
-    images.clear()
-    selected_face_index = -1
+def restore_session():
+    """A newly opened page shows the face set being built, so a second tab doesn't lose it."""
+    return thumbs
 
 
 def on_faceset_changed(faceset, progress=gr.Progress()) -> List[Frame]:

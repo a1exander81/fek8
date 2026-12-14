@@ -83,7 +83,7 @@ def swap_tab():
                 with gr.Group(elem_classes=["fs-section"]):
                     gr.Markdown("## Your face", elem_classes=["fs-heading"])
                     bt_srcfiles = gr.Files(label="Face photos or face sets (.fsz)", show_label=False, file_count="multiple", file_types=["image", ".fsz", ".webp"], elem_classes=["fs-drop", "fs-drop-src"], height=110)
-                    input_faces = gr.Gallery(label="Faces to use", show_label=False, allow_preview=False, preview=False, height=84, columns=64, object_fit="cover", interactive=False, elem_classes=["fs-faces"])
+                    input_faces = gr.Gallery(label="Faces to use", show_label=False, allow_preview=False, preview=False, height=84, columns=6, object_fit="cover", interactive=False, elem_classes=["fs-faces"])
                     with gr.Row(elem_classes=["fs-tools"]):
                         bt_move_left_input = gr.Button("Move left", size='sm', elem_classes=["fs-quiet"], min_width=60)
                         bt_move_right_input = gr.Button("Move right", size='sm', elem_classes=["fs-quiet"], min_width=60)
@@ -93,7 +93,7 @@ def swap_tab():
                 with gr.Group(elem_classes=["fs-section"]):
                     gr.Markdown("## Target", elem_classes=["fs-heading"])
                     bt_destfiles = gr.Files(label="Photos or videos to swap into", show_label=False, file_count="multiple", file_types=["image", "video", ".webp"], elem_classes=["fs-drop", "fs-drop-dst"], height=110)
-                    target_faces = gr.Gallery(label="Faces to replace", show_label=False, allow_preview=False, preview=False, height=84, columns=64, object_fit="cover", interactive=False, elem_classes=["fs-faces"])
+                    target_faces = gr.Gallery(label="Faces to replace", show_label=False, allow_preview=False, preview=False, height=84, columns=6, object_fit="cover", interactive=False, elem_classes=["fs-faces"])
                     with gr.Row(elem_classes=["fs-tools"]):
                         bt_move_left_target = gr.Button("Move left", size='sm', elem_classes=["fs-quiet"], min_width=60)
                         bt_move_right_target = gr.Button("Move right", size='sm', elem_classes=["fs-quiet"], min_width=60)
@@ -154,6 +154,8 @@ def swap_tab():
                 resultimage = gr.Image(type='filepath', label='Result', interactive=False)
                 resultvideo = gr.Video(label='Result', interactive=False, visible=False)
 
+    ui.globals.ui_load_hooks.append((restore_session, [input_faces, target_faces, bt_destfiles]))
+
     previewinputs = [ui.globals.ui_selected_swap_model, preview_frame_num, bt_destfiles, fake_preview, ui.globals.ui_selected_enhancer, selected_face_detection,
                         max_face_distance, ui.globals.ui_blend_ratio, selected_mask_engine, clip_text, no_face_action, vr_mode, autorotate, maskimage, chk_showmaskoffsets, chk_restoreoriginalmouth, num_swap_steps, ui.globals.ui_upscale]
     previewoutputs = [previewimage, maskimage, preview_frame_num] 
@@ -199,7 +201,7 @@ def swap_tab():
         outputs=[bt_start, bt_stop, resultfiles, fs_progress], show_progress='hidden')
     after_swap_event = start_event.success(fn=on_resultfiles_finished, inputs=[resultfiles], outputs=[resultimage, resultvideo, fs_compare])
 
-    bt_stop.click(fn=stop_swap, cancels=[start_event, after_swap_event], outputs=[bt_start, bt_stop, fs_progress], queue=False)
+    bt_stop.click(fn=stop_swap, outputs=[bt_start, bt_stop, fs_progress], queue=False)
 
     bt_refresh_preview.click(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs)            
     bt_toggle_masking.click(fn=on_toggle_masking, inputs=[previewimage, maskimage], outputs=[previewimage, maskimage])            
@@ -675,7 +677,9 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     is_processing = True
     state = fek8.globals.progress_state
     state.clear()
-    state.update(stage='Loading the swap model', done=0, total=0, started=time.time(), stage_started=time.time())
+    state.update(stage='Loading the swap model', done=0, total=0, started=time.time(), stage_started=time.time(), failed=[])
+    # set before the worker starts, so a Stop from the last run can't read as a Stop of this one
+    fek8.globals.processing = True
     yield gr.Button(variant="secondary", interactive=False), gr.Button(variant="primary", interactive=True), None, progress_html(state)
     fek8.globals.execution_threads = fek8.globals.CFG.max_threads
     fek8.globals.video_encoder = fek8.globals.CFG.output_video_codec
@@ -692,7 +696,6 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
             traceback.print_exc()
             failure.append(e)
         finally:
-            # cleared here, not in start_swap: Stop cancels start_swap before it gets this far
             is_processing = False
     # copy the event's context so messages from the swap still reach this browser tab
     worker = threading.Thread(target=contextvars.copy_context().run, args=(work,), daemon=True)
@@ -700,29 +703,36 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     while worker.is_alive():
         worker.join(0.5)
         if worker.is_alive():
-            yield gr.skip(), gr.skip(), gr.skip(), progress_html(state)
+            # Stop only asks the worker to finish; it keeps running until the frames in hand are done
+            yield gr.skip(), gr.skip(), gr.skip(), progress_html(state if fek8.globals.processing else {'stage': 'stopping'})
 
     stopped = not fek8.globals.processing
+    problems = state.get('failed') or []
     if failure:
         gr.Warning(f'The swap stopped with an error: {failure[0]}. The Terminal window has the details.')
         final = progress_html({'stage': 'error', 'message': str(failure[0])})
     elif stopped:
         final = progress_html({'stage': 'stopped'})
+    elif problems and sum(1 for _, why in problems if why != 'saved without sound') >= len(list_files_process):
+        gr.Warning('Nothing was saved. The Terminal window has the details.')
+        final = progress_html({'stage': 'error', 'message': '; '.join(f'{name}: {why}' for name, why in problems)})
     else:
-        final = progress_html({'stage': 'finished', 'started': state.get('started', time.time())})
+        final = progress_html({'stage': 'finished', 'started': state.get('started', time.time()), 'problems': problems})
     fs_remember_sources(fs_before, list_files_process)
     outdir = pathlib.Path(fek8.globals.output_path)
     outfiles = [str(item) for item in outdir.rglob("*") if item.is_file()]
-    if len(outfiles) > 0:
+    if stopped:
+        yield gr.Button(variant="primary", interactive=True), gr.Button(variant="secondary", interactive=False), gr.skip(), final
+    elif len(outfiles) > 0:
         yield gr.Button(variant="primary", interactive=True),gr.Button(variant="secondary", interactive=False),gr.Files(value=outfiles), final
     else:
         yield gr.Button(variant="primary", interactive=True),gr.Button(variant="secondary", interactive=False),None, final
 
 
 def stop_swap():
+    # Start swap's own loop reports "Stopped" and re-enables Start once the worker has really finished
     fek8.globals.processing = False
-    gr.Info('Stopping: the frames already being swapped finish first.')
-    return gr.Button(variant="primary", interactive=True), gr.Button(variant="secondary", interactive=False), progress_html({'stage': 'stopped'})
+    return gr.skip(), gr.Button(variant="secondary", interactive=False), progress_html({'stage': 'stopping'})
 
 
 def _duration(seconds):
@@ -752,9 +762,19 @@ def progress_html(state: dict) -> str:
         return ""
     if stage == 'finished':
         took = _duration(time.time() - state.get('started', time.time()))
-        return (f'<div class="fs-prog is-done" role="status"><div class="fs-prog-top">'
+        problems = state.get('problems') or []
+        note = 'Your result is below and in the output folder.'
+        if problems:
+            listed = ', '.join(f'{html.escape(name)} ({html.escape(why)})' for name, why in problems[:4])
+            note = f'Check these: {listed}. The rest is below and in the output folder.'
+        return (f'<div class="fs-prog is-done{" has-problems" if problems else ""}" role="status"><div class="fs-prog-top">'
                 f'<span class="fs-prog-stage">Done in {took}</span></div>'
-                f'<div class="fs-prog-meta">Your result is below and in the output folder.</div></div>')
+                f'<div class="fs-prog-meta">{note}</div></div>')
+    if stage == 'stopping':
+        return ('<div class="fs-prog is-busy" role="status"><div class="fs-prog-top">'
+                '<span class="fs-prog-stage">Stopping…</span></div>'
+                '<div class="fs-prog-track"><div class="fs-prog-fill"></div></div>'
+                '<div class="fs-prog-meta">Finishing the frames already in progress.</div></div>')
     if stage == 'stopped':
         return ('<div class="fs-prog is-stopped" role="status"><div class="fs-prog-top">'
                 '<span class="fs-prog-stage">Stopped</span></div>'
@@ -799,19 +819,12 @@ def progress_html(state: dict) -> str:
             f'<div class="fs-prog-meta">{meta}</div></div>')
 
 
-def reset_session():
-    """A newly opened or reloaded page starts empty, so the faces and targets kept on the server start empty too."""
-    global list_files_process, selected_preview_index, SELECTED_INPUT_FACE_INDEX, SELECTED_TARGET_FACE_INDEX
-    if is_processing:
-        return
-    fek8.globals.INPUT_FACESETS.clear()
-    fek8.globals.TARGET_FACES.clear()
-    ui.globals.ui_input_thumbs.clear()
-    ui.globals.ui_target_thumbs.clear()
-    list_files_process.clear()
-    selected_preview_index = 0
-    SELECTED_INPUT_FACE_INDEX = 0
-    SELECTED_TARGET_FACE_INDEX = 0
+def restore_session():
+    """fek8 keeps one workspace on this Mac, shared by every browser tab. A newly opened or reloaded page
+    shows that workspace (faces, faces to replace, target files) instead of empty boxes, so what you see
+    is what Start swap uses. Nothing is cleared, so other open tabs and a running Live Cam are unaffected."""
+    files = [entry.filename for entry in list_files_process if os.path.isfile(entry.filename)]
+    return ui.globals.ui_input_thumbs, ui.globals.ui_target_thumbs, (files or None)
 
 
 def on_fps_changed(fps):

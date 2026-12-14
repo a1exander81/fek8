@@ -51,12 +51,18 @@ def start_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso, 
     start_virtual_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
     yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
     last = None
+    last_yield = time.monotonic()
     while True:
         frame = ui.globals.ui_camera_frame
         # only send a picture when the camera has produced a new one
         if frame is not None and frame is not last:
             last = frame
+            last_yield = time.monotonic()
             yield gr.skip(), gr.skip(), convert_to_gradio(frame)
+        elif time.monotonic() - last_yield > 0.25:
+            # no new picture: still yield now and then, so Stop can end this loop even if the camera went quiet
+            last_yield = time.monotonic()
+            yield gr.skip(), gr.skip(), gr.skip()
         time.sleep(PREVIEW_INTERVAL)
 
 
