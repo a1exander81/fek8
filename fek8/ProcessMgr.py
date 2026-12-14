@@ -80,7 +80,7 @@ class ProcessMgr():
 
 
     plugins =  { 
-    'faceswap'          : 'FaceSwapInsightFace',
+    'swapper'           : 'SwapperInsightFace',
     'mask_clip2seg'     : 'Mask_Clip2Seg',
     'mask_xseg'         : 'Mask_XSeg',
     'codeformer'        : 'Enhance_CodeFormer',
@@ -601,7 +601,7 @@ class ProcessMgr():
 
 
         """ Code ported/adapted from Facefusion which borrowed the idea from Rope:
-            Kind of subsampling the cutout and aligned face image and faceswapping slices of it up to
+            Kind of subsampling the cutout and aligned face image and swapping slices of it up to
             the desired output resolution. This works around the current resolution limitations without using enhancers.
         """
         model_output_size = self.options.swap_output_size

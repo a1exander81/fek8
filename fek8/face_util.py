@@ -14,7 +14,7 @@ from fek8.utilities import resolve_relative_path, conditional_thread_semaphore
 FACE_ANALYSER = None
 #THREAD_LOCK_ANALYSER = threading.Lock()
 #THREAD_LOCK_SWAPPER = threading.Lock()
-FACE_SWAPPER = None
+SWAPPER = None
 
 
 def get_face_analyser() -> Any:

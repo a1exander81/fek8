@@ -214,7 +214,9 @@ def conditional_download(download_directory_path: str, urls: List[str]) -> None:
                 unit_scale=True,
                 unit_divisor=1024,
             ) as progress:
-                urllib.request.urlretrieve(url, download_file_path, reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
+                # download to .part and rename when complete, so an interrupted download is retried next start
+                urllib.request.urlretrieve(url, download_file_path + '.part', reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
+                os.replace(download_file_path + '.part', download_file_path)
 
 
 def get_local_files_from_folder(folder: str) -> List[str]:

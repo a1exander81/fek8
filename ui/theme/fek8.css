@@ -1,5 +1,5 @@
 /* fek8's look: a dark photo app ("The Night Camera Roll" world).
-   ui/main.py loads this file. Gradio's theme variables carry most of it; the rest is layout for the Face Swap tab. */
+   ui/main.py loads this file. Gradio's theme variables carry most of it; the rest is layout for the Photos & Video tab. */
 
 :root, .dark {
   --fs-ground: oklch(0.165 0.012 290);
@@ -193,7 +193,7 @@ button:disabled, button[disabled] { opacity: 1; background: var(--fs-surface-3) 
 input[type="range"] { accent-color: var(--fs-flash); }
 .accordion, .label-wrap { color: var(--fs-text) !important; }
 
-/* ---------- Face Swap: stage + panel */
+/* ---------- Photos & Video: stage + panel */
 #fs-workspace { gap: 20px; align-items: stretch; }
 #fs-stage {
   background: var(--fs-stage); border: 1px solid var(--fs-line); border-radius: 24px;
@@ -244,6 +244,8 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 #fs-action { gap: 10px !important; }
 #fs-start { height: 56px; font-size: 17px; font-weight: 700; letter-spacing: -0.005em; }
 #fs-start:hover:not(:disabled) { background: var(--fs-flash-hover) !important; }
+.fs-consent { margin: 10px 2px 0; color: var(--fs-text-2); font-size: 12.5px; line-height: 1.45; }
+.fs-consent strong { color: var(--fs-text); font-weight: 600; }
 
 .fs-more { background: var(--fs-surface-2) !important; border-radius: 16px !important; border: 0 !important; }
 .fs-more > .label-wrap { padding: 4px 6px; font-size: 14px; font-weight: 600; }
@@ -406,7 +408,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-more .row:has(button.fs-quiet) button.fs-quiet { height: 40px; margin-bottom: 6px; }
 
 /* ======================================================================
-   Before/after compare on finished swaps (markup from ui/tabs/faceswap_tab.py, behaviour in fek8.js)
+   Before/after compare on finished swaps (markup from ui/tabs/swap_tab.py, behaviour in fek8.js)
    ====================================================================== */
 #fs-compare:not(:has(.fs-cmp)) { display: none !important; }
 #fs-result-view:has(.fs-cmp) > .block:not(#fs-compare) { display: none !important; }

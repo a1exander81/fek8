@@ -6,7 +6,7 @@ import fek8.metadata
 import fek8.utilities as util
 import ui.globals as uii
 
-from ui.tabs.faceswap_tab import faceswap_tab
+from ui.tabs.swap_tab import swap_tab
 from ui.tabs.livecam_tab import livecam_tab
 from ui.tabs.facemgr_tab import facemgr_tab
 from ui.tabs.extras_tab import extras_tab
@@ -82,7 +82,7 @@ def run():
             with gr.Row(elem_id="fs-topbar"):
                     gr.HTML(f'<div class="fs-brand">{BRAND_MARK}<span>fek8</span></div>')
                     gr.HTML('<span class="fs-local"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.5"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>Runs on this Mac</span>', elem_id="versions")
-            faceswap_tab()
+            swap_tab()
             livecam_tab()
             facemgr_tab()
             extras_tab()
