@@ -1,0 +1,496 @@
+/* fek8's look: a dark photo app ("The Night Camera Roll" world).
+   ui/main.py loads this file. Gradio's theme variables carry most of it; the rest is layout for the Face Swap tab. */
+
+:root, .dark {
+  --fs-ground: oklch(0.165 0.012 290);
+  --fs-stage: oklch(0.135 0.01 290);
+  --fs-surface: oklch(0.205 0.014 290);
+  --fs-surface-2: oklch(0.245 0.016 290);
+  --fs-surface-3: oklch(0.30 0.018 290);
+  --fs-surface-4: oklch(0.36 0.018 290);
+  --fs-line: oklch(0.97 0.01 290 / 0.09);
+  --fs-line-strong: oklch(0.97 0.01 290 / 0.2);
+  --fs-text: oklch(0.97 0.006 290);
+  --fs-text-2: oklch(0.81 0.012 290);
+  --fs-text-3: oklch(0.70 0.014 290);
+  --fs-flash: oklch(0.885 0.175 97);
+  --fs-flash-hover: oklch(0.925 0.15 97);
+  --fs-flash-press: oklch(0.83 0.17 95);
+  --fs-flash-ink: oklch(0.22 0.04 85);
+  --fs-flash-wash: oklch(0.885 0.175 97 / 0.08);
+  --fs-danger: oklch(0.74 0.15 25);
+  --fs-danger-wash: oklch(0.42 0.11 25 / 0.32);
+  --fs-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --fs-glass: oklch(0.13 0.01 290 / 0.66);
+  --fs-glass-hover: oklch(0.13 0.01 290 / 0.82);
+  --fs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
+
+  /* Gradio theme variables */
+  --font: var(--fs-font);
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --body-background-fill: var(--fs-ground);
+  --background-fill-primary: var(--fs-surface);
+  --background-fill-secondary: var(--fs-surface-2);
+  --body-text-color: var(--fs-text);
+  --body-text-color-subdued: var(--fs-text-3);
+  --body-text-size: 15px;
+  --block-background-fill: var(--fs-surface);
+  --block-border-color: transparent;
+  --block-border-width: 0px;
+  --block-shadow: none;
+  --block-radius: 16px;
+  --block-padding: 12px 14px;
+  --block-label-background-fill: transparent;
+  --block-label-border-width: 0px;
+  --block-label-text-color: var(--fs-text-2);
+  --block-label-text-size: 13px;
+  --block-label-text-weight: 650;
+  --block-title-text-color: var(--fs-text-2);
+  --block-title-text-size: 13px;
+  --block-title-text-weight: 650;
+  --block-info-text-color: var(--fs-text-3);
+  --block-info-text-size: 12.5px;
+  --panel-background-fill: var(--fs-surface);
+  --panel-border-width: 0px;
+  --border-color-primary: var(--fs-line);
+  --border-color-accent: var(--fs-flash);
+  --border-color-accent-subdued: var(--fs-flash);
+  --color-accent: var(--fs-flash);
+  --color-accent-soft: var(--fs-flash-wash);
+  --input-background-fill: var(--fs-surface-2);
+  --input-background-fill-focus: var(--fs-surface-2);
+  --input-background-fill-hover: var(--fs-surface-3);
+  --input-border-color: transparent;
+  --input-border-color-focus: var(--fs-flash);
+  --input-border-color-hover: transparent;
+  --input-border-width: 1px;
+  --input-radius: 12px;
+  --input-shadow: none;
+  --input-shadow-focus: 0 0 0 2px var(--fs-flash);
+  --input-text-size: 14px;
+  --input-placeholder-color: var(--fs-text-3);
+  --button-border-width: 0px;
+  --button-large-radius: 999px;
+  --button-small-radius: 999px;
+  --button-large-text-size: 17px;
+  --button-large-text-weight: 700;
+  --button-small-text-size: 13.5px;
+  --button-small-text-weight: 600;
+  --button-small-padding: 0 14px;
+  --button-shadow: none;
+  --button-shadow-hover: none;
+  --button-shadow-active: none;
+  --button-transition: background-color 150ms var(--fs-ease), color 150ms var(--fs-ease);
+  --button-primary-background-fill: var(--fs-flash);
+  --button-primary-background-fill-hover: var(--fs-flash-hover);
+  --button-primary-text-color: var(--fs-flash-ink);
+  --button-primary-text-color-hover: var(--fs-flash-ink);
+  --button-primary-border-color: transparent;
+  --button-secondary-background-fill: var(--fs-surface-3);
+  --button-secondary-background-fill-hover: var(--fs-surface-4);
+  --button-secondary-text-color: var(--fs-text);
+  --button-secondary-text-color-hover: var(--fs-text);
+  --button-secondary-border-color: transparent;
+  --button-cancel-background-fill: var(--fs-danger-wash);
+  --button-cancel-background-fill-hover: oklch(0.48 0.12 25 / 0.45);
+  --button-cancel-text-color: var(--fs-danger);
+  --checkbox-background-color: var(--fs-surface-3);
+  --checkbox-background-color-selected: var(--fs-flash);
+  --checkbox-border-color: transparent;
+  --checkbox-border-color-selected: var(--fs-flash);
+  --checkbox-border-color-focus: var(--fs-flash);
+  --checkbox-border-radius: 999px;
+  --checkbox-label-background-fill: transparent;
+  --checkbox-label-background-fill-hover: transparent;
+  --checkbox-label-background-fill-selected: transparent;
+  --checkbox-label-border-width: 0px;
+  --checkbox-label-text-color: var(--fs-text);
+  --checkbox-label-text-color-selected: var(--fs-text);
+  --checkbox-label-text-size: 14px;
+  --checkbox-label-padding: 6px 0;
+  --checkbox-check: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3e%3cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='%23332b10' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3e%3c/svg%3e");
+  --slider-color: var(--fs-flash);
+  --loader-color: var(--fs-flash);
+  --stat-background-fill: var(--fs-flash);
+  --link-text-color: var(--fs-text-2);
+  --link-text-color-hover: var(--fs-text);
+  --link-text-color-visited: var(--fs-text-2);
+  --link-text-color-active: var(--fs-text);
+  --table-even-background-fill: var(--fs-surface);
+  --table-odd-background-fill: var(--fs-surface-2);
+  --table-border-color: var(--fs-line);
+  --table-radius: 12px;
+  --layout-gap: 16px;
+  --form-gap-width: 0px;
+  --section-header-text-size: 13px;
+  --section-header-text-weight: 650;
+  --accordion-text-color: var(--fs-text);
+  --error-background-fill: var(--fs-danger-wash);
+  --error-border-color: oklch(0.74 0.15 25 / 0.35);
+  --error-text-color: var(--fs-danger);
+  --shadow-drop: 0 12px 40px oklch(0 0 0 / 0.35);
+  --shadow-drop-lg: 0 12px 40px oklch(0 0 0 / 0.35);
+  --shadow-spread: 0px;
+  color-scheme: dark;
+  accent-color: var(--fs-flash);
+}
+
+/* ---------- page and browser surfaces */
+body, gradio-app { background: var(--fs-ground) !important; }
+.gradio-container {
+  max-width: 1680px !important; padding: 0 24px 32px !important;
+  font-family: var(--fs-font) !important; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; caret-color: var(--fs-flash);
+}
+::selection { background: var(--fs-flash); color: var(--fs-flash-ink); }
+* { scrollbar-color: var(--fs-surface-4) transparent; scrollbar-width: thin; }
+:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
+footer { display: none !important; }
+
+/* ---------- top bar */
+#fs-topbar { align-items: center; justify-content: space-between; min-height: 64px; margin: 0; gap: 12px; background: none; }
+#fs-topbar > * { flex: 0 0 auto !important; min-width: 0 !important; width: auto !important; }
+.fs-brand { display: flex; align-items: center; gap: 10px; color: var(--fs-text); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
+.fs-brand svg { width: 28px; height: 28px; }
+.fs-brand .m1 { fill: var(--fs-flash); }
+.fs-brand .m2 { fill: none; stroke: var(--fs-text); stroke-width: 2; }
+.fs-local {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 999px;
+  background: var(--fs-surface); border: 1px solid var(--fs-line); color: var(--fs-text-2); font-size: 13px; font-weight: 500;
+}
+.fs-local svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- tabs: a segmented control, like the quality picker */
+.tabs > .tab-wrapper { border: 0 !important; padding: 0 !important; margin-bottom: 16px; height: auto !important; }
+.tabs .tab-container {
+  display: inline-flex !important; width: auto !important; gap: 2px; padding: 3px; height: auto !important;
+  border-radius: 999px; background: var(--fs-surface); border: 1px solid var(--fs-line);
+}
+.tabs .tab-container::after { display: none !important; }
+.tabs .tab-container button {
+  height: 36px; padding: 0 18px !important; border: 0 !important; border-radius: 999px !important; margin: 0 !important;
+  background: transparent; color: var(--fs-text-2) !important; font-size: 14px; font-weight: 600;
+  transition: background-color 150ms var(--fs-ease), color 150ms var(--fs-ease);
+}
+.tabs .tab-container button:hover { color: var(--fs-text) !important; }
+.tabs .tab-container button.selected { background: var(--fs-text) !important; color: var(--fs-ground) !important; box-shadow: 0 1px 4px oklch(0 0 0 / 0.3); }
+.tabs .tab-container button.selected::after { display: none !important; }
+.tabitem { border: 0 !important; padding: 0 !important; background: none !important; }
+
+/* ---------- generic blocks inside the other tabs */
+.block.padded, .form { border-radius: 16px; }
+.gr-group, .form { background: var(--fs-surface) !important; border: 0 !important; }
+.panel, .row.panel { background: var(--fs-surface); border-radius: 24px; border: 1px solid var(--fs-line); }
+label > span[data-testid="block-info"], [data-testid="block-label"] { font-weight: 650; }
+[data-testid="block-label"]:not(.sr-only) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  color: var(--fs-text-2) !important; padding: 10px 14px !important; font-size: 13px !important;
+}
+[data-testid="block-label"] svg { display: none; }
+button.lg, button.md { border-radius: 999px !important; }
+button.primary:active { background: var(--fs-flash-press) !important; transform: scale(0.985); }
+button:disabled, button[disabled] { opacity: 1; background: var(--fs-surface-3) !important; color: var(--fs-text-3) !important; cursor: not-allowed; }
+input[type="range"] { accent-color: var(--fs-flash); }
+.accordion, .label-wrap { color: var(--fs-text) !important; }
+
+/* ---------- Face Swap: stage + panel */
+#fs-workspace { gap: 20px; align-items: stretch; }
+#fs-stage {
+  background: var(--fs-stage); border: 1px solid var(--fs-line); border-radius: 24px;
+  padding: 16px !important; gap: 12px !important; align-self: flex-start;
+}
+#fs-preview { background: transparent !important; border-radius: 12px; min-height: 420px; }
+#fs-preview .image-container, #fs-preview .image-frame { background: transparent; }
+#fs-preview img { border-radius: 12px; object-fit: contain; }
+#fs-preview .empty, #fs-preview [data-testid="block-label"] { color: var(--fs-text-3); }
+#fs-stage .block, #fs-stage .form { background: transparent !important; }
+#fs-preview-tools, #fs-trim { align-items: center; gap: 10px; }
+#fs-preview-tools > *, #fs-trim > * { flex: 0 0 auto !important; width: auto !important; }
+#fs-fake-preview { padding: 0 6px !important; }
+#fs-frame { padding: 4px 6px !important; }
+#fs-trim { background: var(--fs-surface); border-radius: 999px; padding: 4px 4px 4px 16px; }
+#fs-trim-text { flex: 1 1 auto !important; color: var(--fs-text-2); font-size: 13.5px; }
+#fs-trim-text p { margin: 0; }
+#fs-face-pick { background: var(--fs-surface); border-radius: 16px; padding: 8px; border: 1px solid var(--fs-flash); }
+
+#fs-panel {
+  background: var(--fs-surface); border: 1px solid var(--fs-line); border-radius: 24px;
+  padding: 18px 16px !important; gap: 20px !important; align-self: flex-start;
+}
+#fs-panel .block, #fs-panel .form { background: transparent !important; }
+.fs-section { background: transparent !important; border: 0 !important; gap: 8px !important; display: flex; flex-direction: column; }
+.fs-section > .styler, .fs-section .styler { background: transparent !important; gap: 8px !important; }
+.fs-heading { padding: 0 4px !important; }
+.fs-heading h3 { margin: 0 !important; font-size: 16px !important; font-weight: 650 !important; letter-spacing: -0.005em; color: var(--fs-text) !important; }
+.fs-drop { background: var(--fs-surface-2) !important; border: 1.5px dashed var(--fs-line-strong) !important; border-radius: 16px !important; transition: border-color 150ms var(--fs-ease), background-color 150ms var(--fs-ease); }
+.fs-drop:hover { border-color: var(--fs-flash) !important; background: var(--fs-flash-wash) !important; }
+.fs-drop .wrap { color: var(--fs-text-2); font-size: 14px; }
+.fs-faces { background: transparent !important; padding: 0 !important; }
+.fs-faces .grid-wrap { padding: 2px !important; }
+.fs-faces .thumbnail-item { border-radius: 50% !important; border: 0 !important; box-shadow: none !important; aspect-ratio: 1; width: 64px !important; height: 64px !important; transition: box-shadow 150ms var(--fs-ease); }
+.fs-faces .thumbnail-item:hover { box-shadow: 0 0 0 2px var(--fs-surface), 0 0 0 4px var(--fs-surface-4) !important; }
+.fs-faces .thumbnail-item.selected { box-shadow: 0 0 0 2.5px var(--fs-surface), 0 0 0 5px var(--fs-flash) !important; }
+.fs-faces .thumbnail-item img { border-radius: 50%; object-fit: cover; }
+.fs-faces .empty { color: var(--fs-text-3); font-size: 13px; }
+
+.fs-tools { gap: 6px !important; flex-wrap: wrap !important; }
+.fs-tools > * { flex: 0 0 auto !important; width: auto !important; }
+button.fs-quiet { background: var(--fs-surface-2) !important; color: var(--fs-text-2) !important; height: 32px; padding: 0 12px !important; font-size: 13px !important; }
+button.fs-quiet:hover:not(:disabled) { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
+#fs-stage button.fs-quiet { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
+#fs-stage button.fs-quiet:hover { background: var(--fs-surface-4) !important; }
+button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !important; color: var(--fs-danger) !important; }
+
+#fs-action { gap: 10px !important; }
+#fs-start { height: 56px; font-size: 17px; font-weight: 700; letter-spacing: -0.005em; }
+#fs-start:hover:not(:disabled) { background: var(--fs-flash-hover) !important; }
+
+.fs-more { background: var(--fs-surface-2) !important; border-radius: 16px !important; border: 0 !important; }
+.fs-more > .label-wrap { padding: 4px 6px; font-size: 14px; font-weight: 600; }
+.fs-more .block, .fs-more .form { background: transparent !important; }
+
+#fs-results { margin-top: 20px; gap: 20px; }
+#fs-results > .column { background: var(--fs-surface); border: 1px solid var(--fs-line); border-radius: 24px; padding: 8px !important; }
+
+/* progress overlays */
+.wrap.default, .wrap.translucent { background: oklch(0.1 0.01 290 / 0.58) !important; }
+.progress-bar { background: var(--fs-flash) !important; }
+.eta-bar { background: var(--fs-flash-wash) !important; }
+
+@media (max-width: 1100px) {
+  #fs-workspace { flex-direction: column; }
+  #fs-stage, #fs-panel { width: 100% !important; min-width: 0 !important; }
+  #fs-results { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 1ms !important; animation-duration: 1ms !important; }
+}
+
+/* ---------- empty states: compact, and they say what goes there */
+.fs-drop.block { min-height: 0 !important; height: auto !important; padding: 0 !important; }
+.fs-drop button.boundedheight { min-height: 0 !important; height: 76px !important; }
+.fs-drop .wrap { font-size: 0 !important; flex-direction: row !important; gap: 10px !important; }
+.fs-drop .wrap .or { display: none; }
+.fs-drop .icon-wrap { width: 22px !important; height: 22px !important; margin: 0 !important; color: var(--fs-text-2); }
+.fs-drop .wrap::after { font-size: 14px; font-weight: 600; color: var(--fs-text-2); }
+.fs-drop-src .wrap::after { content: "Drop face photos or a face set (.fsz)"; }
+.fs-drop-dst .wrap::after { content: "Drop photos or videos"; }
+.fs-drop:hover .wrap::after { color: var(--fs-text); }
+.fs-faces:has(> .empty) { display: none !important; }
+.fs-section:has(.fs-faces > .empty) .fs-tools { display: none !important; }
+#fs-preview > .empty { display: grid; place-content: center; gap: 12px; color: var(--fs-text-3); }
+#fs-preview > .empty .icon { margin: 0 auto; opacity: 0.7; }
+#fs-preview > .empty::after { content: "Add a photo or video under Target to preview it here"; font-size: 15px; color: var(--fs-text-2); }
+#fs-results:has(#fs-result-files > .empty) #fs-result-view { display: none !important; }
+#fs-result-files:has(> .empty) { min-height: 0 !important; height: auto !important; }
+#fs-result-files > .empty { height: 64px !important; min-height: 0 !important; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--fs-text-3); }
+#fs-result-files > .empty::after { content: "Finished swaps show up here"; font-size: 14px; color: var(--fs-text-3); }
+#fs-result-files:has(> .empty) > label { display: none !important; }
+
+/* upstream CSS paints every span in the subdued colour; brand and pill keep theirs */
+.fs-brand span { color: var(--fs-text) !important; }
+.fs-local { color: var(--fs-text-2) !important; }
+
+/* tighter panel rhythm so Start sits in the first screen */
+#fs-panel { gap: 16px !important; padding: 16px 14px !important; }
+#fs-panel .block:not(.fs-drop):not(.fs-faces) { padding: 6px 6px !important; }
+.fs-section { gap: 6px !important; }
+
+/* ---------- narrow windows */
+#fs-topbar { flex-wrap: nowrap !important; }
+#fs-topbar .prose, #fs-topbar .html-container { padding: 0 !important; }
+@media (max-width: 720px) {
+  .gradio-container { padding: 0 12px 24px !important; }
+  #fs-topbar { min-height: 56px; }
+  .fs-local { font-size: 0; gap: 0; padding: 0 9px; }
+  .fs-local svg { width: 16px; height: 16px; }
+  .tabs .tab-container { gap: 0; }
+  .tabs .tab-container button { padding: 0 11px !important; font-size: 13px; height: 34px; }
+  #fs-stage, #fs-panel { border-radius: 24px; }
+  #fs-preview { height: 52vh !important; min-height: 260px; }
+  #fs-preview > .empty::after { padding: 0 24px; text-align: center; }
+}
+
+/* Gradio measures tab widths with hidden copies; keep the pill styling off those, and theme its "more" menu */
+.tabs .visually-hidden, .tabs .visually-hidden button { background: none !important; box-shadow: none !important; }
+.tabs .overflow-menu > button { height: 36px; width: 40px; border-radius: 999px !important; border: 1px solid var(--fs-line) !important; background: var(--fs-surface) !important; color: var(--fs-text-2); }
+.tabs .overflow-dropdown { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; padding: 6px !important; box-shadow: 0 12px 40px oklch(0 0 0 / 0.35) !important; }
+.tabs .overflow-dropdown button { height: 36px; border-radius: 12px !important; color: var(--fs-text) !important; background: transparent !important; box-shadow: none !important; }
+.tabs .overflow-dropdown button:hover { background: var(--fs-surface-3) !important; }
+
+/* file lists inside the drop zones: no table header, rows like the quiet wells */
+.fs-drop thead { display: none !important; }
+.fs-drop table, .fs-drop tbody, .fs-drop tr, #fs-result-files table, #fs-result-files tr { background: transparent !important; }
+.fs-drop td, #fs-result-files td { border: 0 !important; color: var(--fs-text-2); font-size: 13.5px; }
+
+/* toasts */
+.toast-body { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; box-shadow: 0 12px 40px oklch(0 0 0 / 0.35) !important; }
+.toast-title { color: var(--fs-text) !important; font-weight: 650 !important; }
+.toast-text, .toast-details { color: var(--fs-text-2) !important; }
+.toast-icon, .toast-close { color: var(--fs-text-2) !important; }
+.toast-body.error { background: var(--fs-danger-wash) !important; border-color: oklch(0.74 0.15 25 / 0.35) !important; }
+.toast-body.error .toast-icon, .toast-body.error .toast-title { color: var(--fs-danger) !important; }
+.toast-body .timer { background: var(--fs-flash) !important; }
+
+/* ======================================================================
+   Finish-review fixes (2026-12-14)
+   ====================================================================== */
+
+/* 1. Start stays on screen once faces are loaded: the action pins to the panel's foot */
+/* Gradio's container is overflow:hidden, which disables sticky; clip keeps the clipping without that */
+.gradio-container { overflow: clip !important; }
+#fs-action {
+  position: sticky; bottom: 0; z-index: 100; isolation: isolate;
+  margin: 0 -14px !important; width: calc(100% + 28px) !important; max-width: none !important; padding: 14px 14px 16px !important; box-sizing: border-box;
+  background: var(--fs-surface) !important; border-top: 1px solid var(--fs-line);
+}
+.fs-section:has(.fs-faces .thumbnail-item) .fs-drop-src button.boundedheight { height: 48px !important; }
+.fs-section:has(.fs-faces .thumbnail-item) .fs-drop-src .wrap::after { content: "Add more face photos"; }
+
+/* 2. one yellow voice: the face picker is a quiet well, not a second action */
+#fs-face-pick { border-color: var(--fs-line) !important; }
+
+/* 4. an empty stage shows no video tools; phones keep the empty stage short */
+#fs-stage:has(#fs-preview > .empty) #fs-preview-tools,
+#fs-stage:has(#fs-preview > .empty) #fs-frame,
+#fs-stage:has(#fs-preview > .empty) #fs-trim { display: none !important; }
+@media (max-width: 1100px) {
+  #fs-stage:has(#fs-preview > .empty) #fs-preview { height: 320px !important; min-height: 0; }
+}
+
+/* 6. one left inset for headings, labels and drop zones; text sits inside dropdowns */
+#fs-panel .block:not(.fs-drop):not(.fs-faces) { padding: 6px 0 !important; }
+.fs-heading { padding: 0 !important; }
+#fs-panel .wrap-inner { padding-left: 12px !important; padding-right: 8px !important; }
+#fs-panel .fs-more .block:not(.fs-faces) { padding: 6px 4px !important; }
+
+/* 7. on/off settings are the switch, not checkboxes (single checkboxes only, not option groups) */
+.block > label > input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative;
+  width: 44px !important; height: 26px !important; margin: 0 4px 0 0 !important; padding: 0 !important;
+  border: 0 !important; border-radius: 999px !important; box-shadow: none !important; cursor: pointer;
+  background: radial-gradient(circle 11px at 13px 50%, #fff 95%, transparent 100%) no-repeat, var(--fs-surface-4) !important;
+  transition: background-color 200ms var(--fs-ease);
+}
+.block > label > input[type="checkbox"]:checked {
+  background: radial-gradient(circle 11px at 31px 50%, #fff 95%, transparent 100%) no-repeat, var(--fs-flash) !important;
+}
+.block > label > input[type="checkbox"]:focus-visible { outline: 2px solid var(--fs-flash) !important; outline-offset: 2px; }
+.block > label > input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
+.block > label:has(> input[type="checkbox"]) { align-items: center; gap: 10px; }
+
+/* 8. no text glyphs as icons: uploads drop their (pointless) download cell; results get a drawn icon */
+.fs-drop td.download { display: none !important; }
+#fs-result-files td.download a { font-size: 0 !important; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 999px; color: var(--fs-text-2); }
+#fs-result-files td.download a:hover { background: var(--fs-surface-3); color: var(--fs-text); }
+#fs-result-files td.download a::after {
+  content: ""; width: 18px; height: 18px; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14'/%3e%3c/svg%3e") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 19.5h14'/%3e%3c/svg%3e") center / contain no-repeat;
+}
+
+/* the Start pill carries the swap icon */
+#fs-start { gap: 8px; }
+#fs-start::before {
+  content: ""; width: 21px; height: 21px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M4 8.5h13m0 0-3.5-3.5M17 8.5 13.5 12M20 15.5H7m0 0 3.5-3.5M7 15.5l3.5 3.5'/%3e%3c/svg%3e") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M4 8.5h13m0 0-3.5-3.5M17 8.5 13.5 12M20 15.5H7m0 0 3.5-3.5M7 15.5l3.5 3.5'/%3e%3c/svg%3e") center / contain no-repeat;
+}
+
+/* version readout, back at the foot of Settings */
+#fs-versions { color: var(--fs-text-3); font-size: 12.5px; text-align: center; padding-top: 8px; }
+#fs-versions a { color: var(--fs-text-2); }
+/* folder field + Add button: the button lines up with the field, not its label */
+.fs-more .row:has(button.fs-quiet) { align-items: flex-end !important; }
+.fs-more .row:has(button.fs-quiet) button.fs-quiet { height: 40px; margin-bottom: 6px; }
+
+/* ======================================================================
+   Before/after compare on finished swaps (markup from ui/tabs/faceswap_tab.py, behaviour in fek8.js)
+   ====================================================================== */
+#fs-compare:not(:has(.fs-cmp)) { display: none !important; }
+#fs-result-view:has(.fs-cmp) > .block:not(#fs-compare) { display: none !important; }
+#fs-result-view:has(.fs-cmp) { background: var(--fs-stage) !important; }
+#fs-compare { padding: 16px !important; background: transparent !important; border: 0 !important; }
+#fs-compare .prose, #fs-compare > div { max-width: none !important; }
+
+.fs-cmp { --pos: 50%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.fs-cmp-frame {
+  position: relative; width: min(100%, calc(72vh * var(--ar))); max-width: 100%;
+  border-radius: 12px; overflow: hidden; background: #000;
+  cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+}
+.fs-cmp-layer { position: absolute; inset: 0; }
+.fs-cmp-layer img, .fs-cmp-layer video {
+  display: block; width: 100% !important; height: 100% !important; max-width: none !important;
+  object-fit: fill; margin: 0 !important; border-radius: 0 !important; pointer-events: none;
+}
+.fs-cmp-layer.after { clip-path: inset(0 0 0 var(--pos)); }
+
+.fs-cmp-divider { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 0; z-index: 2; }
+.fs-cmp-line { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px oklch(0 0 0 / 0.18); }
+.fs-cmp-knob {
+  position: absolute; top: 50%; left: 0; translate: -50% -50%;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: #fff; color: oklch(0.2 0.02 290); cursor: ew-resize; touch-action: none;
+  box-shadow: 0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3);
+}
+.fs-cmp-knob svg { color: oklch(0.2 0.02 290) !important; }
+.fs-cmp-knob svg, .fs-cmp-knob svg path { width: 22px; height: 22px; fill: none !important; stroke: oklch(0.2 0.02 290) !important; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.fs-cmp-knob:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 3px; }
+
+.fs-cmp-tag {
+  position: absolute; top: 12px; z-index: 2; pointer-events: none;
+  padding: 4px 10px; border-radius: 999px; background: var(--fs-glass); color: #fff;
+  font-size: 12.5px; font-weight: 600; line-height: 1.4;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: opacity 150ms var(--fs-ease);
+}
+.fs-cmp-tag.before { left: 12px; }
+.fs-cmp-tag.after { right: 12px; }
+/* a tag fades when the divider covers its side */
+.fs-cmp[data-edge="after"] .fs-cmp-tag.before, .fs-cmp[data-edge="before"] .fs-cmp-tag.after { opacity: 0; }
+
+/* video controls under the picture */
+.fs-cmp-bar {
+  display: flex; align-items: center; gap: 12px; width: min(100%, 560px);
+  padding: 6px 10px 6px 6px; border-radius: 999px; background: var(--fs-surface-2);
+}
+.fs-cmp-bar button {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 999px;
+  border: 0; background: transparent; color: var(--fs-text); cursor: pointer;
+  transition: background-color 150ms var(--fs-ease);
+}
+.fs-cmp-bar button:hover { background: var(--fs-surface-3); }
+.fs-cmp-bar button:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
+.fs-cmp-bar svg { color: var(--fs-text) !important; }
+.fs-cmp-bar svg, .fs-cmp-bar svg path { fill: none !important; stroke: var(--fs-text) !important; }
+.fs-cmp-bar svg { width: 20px; height: 20px; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fs-cmp-play svg.i-play path { fill: var(--fs-text) !important; }
+.fs-cmp-play .i-pause, .fs-cmp[data-playing] .fs-cmp-play .i-play { display: none; }
+.fs-cmp[data-playing] .fs-cmp-play .i-pause { display: block; }
+.fs-cmp-mute .i-muted, .fs-cmp[data-muted] .fs-cmp-mute .i-sound { display: none; }
+.fs-cmp[data-muted] .fs-cmp-mute .i-muted { display: block; }
+.fs-cmp-time { flex: none; min-width: 84px; color: var(--fs-text-2); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+.fs-cmp-seek {
+  --fill: 0%; flex: 1; min-width: 0; height: 20px; margin: 0; background: transparent;
+  -webkit-appearance: none; appearance: none; cursor: pointer;
+}
+.fs-cmp-seek::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px;
+  background: linear-gradient(to right, var(--fs-text) var(--fill), var(--fs-surface-4) var(--fill));
+}
+.fs-cmp-seek::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
+}
+.fs-cmp-seek::-moz-range-track { height: 4px; border-radius: 999px; background: var(--fs-surface-4); }
+.fs-cmp-seek::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--fs-text); }
+.fs-cmp-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.fs-cmp-seek:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 4px; border-radius: 999px; }
+
+@media (max-width: 720px) {
+  .fs-cmp-frame { width: 100%; }
+  .fs-cmp-tag { top: auto; bottom: 12px; }
+  #fs-compare { padding: 10px !important; }
+}
