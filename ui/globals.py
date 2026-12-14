@@ -1,5 +1,10 @@
 ui_restart_server = False
 
+# Shown under the Start buttons. The full text is in the README, under "Use it responsibly".
+CONSENT_NOTICE = ('<p class="fs-consent"><strong>Only use faces of people who have said yes.</strong> '
+                  'Don\'t use results to deceive, impersonate, harass or embarrass anyone. '
+                  'You are responsible for what you make and share.</p>')
+
 SELECTION_FACES_DATA = None
 ui_SELECTED_INPUT_FACE_INDEX = 0
 

@@ -1,5 +1,5 @@
 #!/bin/bash
-# fek8: face swap studio that runs only on this Mac.
+# fek8 ("fake it"): runs only on this Mac.
 #   ./fek8.sh setup   first time (or after changing requirements.txt)
 #   ./fek8.sh         start it, then open http://127.0.0.1:7880
 set -e

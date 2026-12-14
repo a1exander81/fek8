@@ -47,13 +47,13 @@ current_video_fps = 50
 manual_masking = False
 
 
-def faceswap_tab():
+def swap_tab():
     global no_face_choices, previewimage
 
     # Layout: the preview is the stage on the left; everything you set lives in one panel on the right,
     # in the order you use it (your face, the target, how to swap, Start). Rarely used options sit in
     # "More options" and "Masking". Same components and wiring as upstream, rearranged.
-    with gr.Tab("Face Swap", elem_id="fs-tab-swap"):
+    with gr.Tab("Photos & Video", elem_id="fs-tab-swap"):
         with gr.Row(elem_id="fs-workspace", equal_height=False):
             with gr.Column(scale=3, elem_id="fs-stage", min_width=480):
                 previewimage = gr.Image(label="Preview", show_label=False, height=620, interactive=False, visible=True, format=get_gradio_output_format(), elem_id="fs-preview")
@@ -106,6 +106,7 @@ def faceswap_tab():
                     with gr.Row(elem_classes=["fs-tools"]):
                         bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
                         gr.Button("Open output folder", size='sm', elem_classes=["fs-quiet"], min_width=140).click(fn=lambda: util.open_folder(fek8.globals.output_path))
+                    gr.HTML(ui.globals.CONSENT_NOTICE)
 
                 with gr.Accordion(label="More options", open=False, elem_classes=["fs-more"]):
                     num_swap_steps = gr.Slider(1, 5, value=1, step=1.0, label="Swapping steps", info="More steps can increase likeness")
@@ -490,7 +491,7 @@ def on_preview_frame_changed(swap_model, frame_num, files, fake_preview, enhance
     if not fake_preview or len(fek8.globals.INPUT_FACESETS) < 1:
         return gr.Image(value=util.convert_to_gradio(current_frame), visible=True), gr.ImageEditor(visible=False), gr.Slider(info=timeinfo)
 
-    fek8.globals.face_swap_mode = translate_swap_mode(detection)
+    fek8.globals.swap_mode = translate_swap_mode(detection)
     fek8.globals.selected_enhancer = enhancer
     fek8.globals.distance_threshold = face_distance
     fek8.globals.blend_ratio = blend_ratio
@@ -509,7 +510,7 @@ def on_preview_frame_changed(swap_model, frame_num, files, fake_preview, enhance
         face_index = 0
    
     options = ProcessOptions(swap_model, get_processing_plugins(mask_engine), fek8.globals.distance_threshold, fek8.globals.blend_ratio,
-                              fek8.globals.face_swap_mode, face_index, clip_text, maskimage, num_steps, fek8.globals.subsample_size, show_face_area, restore_original_mouth)
+                              fek8.globals.swap_mode, face_index, clip_text, maskimage, num_steps, fek8.globals.subsample_size, show_face_area, restore_original_mouth)
 
     current_frame = live_swap(current_frame, options)
     if current_frame is None:
@@ -647,14 +648,14 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     fek8.globals.keep_frames = keep_frames
     fek8.globals.wait_after_extraction = wait_after_extraction
     fek8.globals.skip_audio = skip_audio
-    fek8.globals.face_swap_mode = translate_swap_mode(detection)
+    fek8.globals.swap_mode = translate_swap_mode(detection)
     fek8.globals.no_face_action = index_of_no_face_action(no_face_action)
     fek8.globals.vr_mode = vr_mode
     fek8.globals.autorotate_faces = autorotate
     fek8.globals.subsample_size = int(upsample[:3])
     mask_engine = map_mask_engine(selected_mask_engine, clip_text)
 
-    if fek8.globals.face_swap_mode == 'selected':
+    if fek8.globals.swap_mode == 'selected':
         if len(fek8.globals.TARGET_FACES) < 1:
             gr.Error('No Target Face selected!')
             return gr.Button(variant="primary"), None, None

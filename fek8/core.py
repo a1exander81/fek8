@@ -58,7 +58,7 @@ def parse_args() -> None:
     program.add_argument('--cuda_device_id', help='Index of the cuda gpu to use', dest='cuda_device_id', type=int, default=0)
     fek8.globals.startup_args = program.parse_args()
     # Always enable all processors when using GUI
-    fek8.globals.frame_processors = ['face_swapper', 'face_enhancer']
+    fek8.globals.frame_processors = ['swapper', 'enhancer']
 
 
 def encode_execution_providers(execution_providers: List[str]) -> List[str]:
@@ -191,7 +191,7 @@ def start() -> None:
 
 
 def get_processing_plugins(masking_engine):
-    processors = {  "faceswap": {}}
+    processors = {  "swapper": {}}
     if masking_engine is not None:
         processors.update({masking_engine: {}})
     
@@ -237,7 +237,7 @@ def batch_process_regular(swap_model, output_method, files:list[ProcessEntry], m
     if len(fek8.globals.INPUT_FACESETS) <= selected_index:
         selected_index = 0
     options = ProcessOptions(swap_model, get_processing_plugins(masking_engine), fek8.globals.distance_threshold, fek8.globals.blend_ratio,
-                              fek8.globals.face_swap_mode, selected_index, new_clip_text, mask, num_swap_steps,
+                              fek8.globals.swap_mode, selected_index, new_clip_text, mask, num_swap_steps,
                               fek8.globals.subsample_size, False, restore_original_mouth)
     process_mgr.initialize(fek8.globals.INPUT_FACESETS, fek8.globals.TARGET_FACES, options)
     batch_process(output_method, files, use_new_method)

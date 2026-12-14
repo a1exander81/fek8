@@ -8,11 +8,11 @@ from fek8.utilities import resolve_relative_path
 
 
 
-class FaceSwapInsightFace():
+class SwapperInsightFace():
     plugin_options:dict = None
     model_swap_insightface = None
 
-    processorname = 'faceswap'
+    processorname = 'swapper'
     type = 'swap'
 
 

@@ -14,6 +14,7 @@ def livecam_tab():
                         Supported are: v4l2loopback (linux), OBS Virtual Camera (macOS/Windows) and unitycapture (Windows).<br />
                         **Please note:** to change the face or any other settings you need to stop and restart a running live cam.
             """)
+            gr.HTML(ui.globals.CONSENT_NOTICE)
 
         with gr.Row(variant='panel'):
             with gr.Column():
