@@ -198,8 +198,7 @@ def is_video(video_path: str) -> bool:
 
 
 def conditional_download(download_directory_path: str, urls: List[str]) -> None:
-    if not os.path.exists(download_directory_path):
-        os.makedirs(download_directory_path)
+    os.makedirs(download_directory_path, exist_ok=True)
     for url in urls:
         download_file_path = os.path.join(
             download_directory_path, os.path.basename(url)
@@ -214,9 +213,16 @@ def conditional_download(download_directory_path: str, urls: List[str]) -> None:
                 unit_scale=True,
                 unit_divisor=1024,
             ) as progress:
-                # download to .part and rename when complete, so an interrupted download is retried next start
-                urllib.request.urlretrieve(url, download_file_path + '.part', reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
-                os.replace(download_file_path + '.part', download_file_path)
+                # download to a temporary file of its own and rename it when complete, so an interrupted
+                # download is retried next start and two launches never share a half-written file
+                fd, part_path = tempfile.mkstemp(dir=download_directory_path, prefix=os.path.basename(url) + '.', suffix='.part')
+                os.close(fd)
+                try:
+                    urllib.request.urlretrieve(url, part_path, reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
+                    os.replace(part_path, download_file_path)
+                finally:
+                    if os.path.exists(part_path):
+                        os.remove(part_path)
 
 
 def get_local_files_from_folder(folder: str) -> List[str]:

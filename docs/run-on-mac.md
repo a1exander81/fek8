@@ -10,7 +10,7 @@ The first time takes about **20–40 minutes**, mostly waiting for downloads. Af
 
 - A Mac. Apple silicon (M1, M2, M3, M4 or later) is much faster. Intel Macs work, but slowly.
 - About **15 GB of free disk space**: about 5 GB for the models, plus Python packages and room for your results.
-- An internet connection for the first start. After that, fek8 works offline.
+- An internet connection the first time you start fek8 **and** the first time you add a face. After that, fek8 works offline.
 
 ## How to type a command
 
@@ -62,7 +62,7 @@ cd ~ && git clone https://github.com/a1exander81/fek8.git && cd fek8
 **B. As a ZIP file:**
 
 1. Open https://github.com/a1exander81/fek8, click the green **Code** button, then **Download ZIP**.
-2. Double-click the ZIP in your Downloads folder to unzip it. You get a folder called `fek8-main`.
+2. Double-click the ZIP in your Downloads folder to unzip it (Safari may already have done this). You get a folder called `fek8-main`.
 3. In Terminal, run:
 
 ```bash
@@ -91,9 +91,10 @@ bash fek8.sh
 
 - **The first start downloads the models (about 5 GB).** You'll see progress bars. Let it finish, as this only happens once.
 - When it's ready, your browser opens fek8 by itself. If it doesn't, open **http://127.0.0.1:7880** yourself.
+- The first time you add a face, fek8 downloads one more model (face detection, about 300 MB), so stay online until that's done too. Until it finishes, no faces are found.
 - **Keep the Terminal window open** while you use fek8. Closing it stops fek8.
 
-fek8 is only reachable from your own Mac. Nobody else on your network or the internet can open it.
+With the default settings, fek8 is only reachable from your own Mac: nobody else on your network or the internet can open it. Leave **Server Name** in the Settings tab empty to keep it that way. If you set it to `0.0.0.0`, the next start lets other devices on your network open fek8.
 
 ## Step 6: Make your first result
 
@@ -102,6 +103,8 @@ fek8 is only reachable from your own Mac. Nobody else on your network or the int
 3. Under **Target**, add the photo or video you want to change (with permission from the people in it).
 4. Click **Start swap**.
 5. When it's done, compare before and after with the divider. Click **Open output folder** to find the file. Results are saved in the `output` folder inside fek8.
+
+> **Keep results you care about safe.** If you turn on **Clear output folder before each run** in Settings, the `output` folder is emptied every time you click **Start swap**, even if that run then fails. Copy results somewhere else first, or leave that setting off (it's off by default).
 
 ## Stop fek8
 
@@ -125,7 +128,22 @@ If you used git:
 cd ~/fek8 && git pull && bash fek8.sh setup
 ```
 
-If you used the ZIP, download a new ZIP, then run `bash fek8.sh setup` in the new folder. To keep your downloaded models, move the `models` folder from the old copy into the new one.
+If you used the ZIP:
+
+1. Stop fek8, then rename your current copy so the new one can take its name:
+
+   ```bash
+   mv ~/Downloads/fek8-main ~/Downloads/fek8-old
+   ```
+
+2. Download the new ZIP (step 3) and unzip it. You get a fresh `fek8-main` folder in Downloads.
+3. Move your models across, so you don't download 5 GB again, and run setup in the new copy:
+
+   ```bash
+   mv ~/Downloads/fek8-old/models ~/Downloads/fek8-main/ && cd ~/Downloads/fek8-main && bash fek8.sh setup
+   ```
+
+4. Copy anything you want to keep out of `~/Downloads/fek8-old/output`, then delete the `fek8-old` folder. Now `cd ~/Downloads/fek8-main && bash fek8.sh` always starts the new version.
 
 ---
 
