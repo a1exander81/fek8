@@ -2,7 +2,7 @@
 
 Say it out loud: **"fake it"**.
 
-fek8 puts one person's face onto another person in photos, videos and your live webcam, and keeps reusable face sets. Everything runs on your Mac: it listens only on `127.0.0.1`, never opens a public link, and sends no analytics.
+fek8 puts one person's face onto another person in photos, videos and your live webcam, and keeps reusable face sets. Everything runs on your Mac: by default it listens only on `127.0.0.1` (change **Server Name** in Settings and that no longer holds), never opens a public link, and sends no analytics.
 
 > **Before you use it, read [Use it responsibly](#use-it-responsibly).** Using someone's face without their permission can be illegal and can seriously hurt them.
 
