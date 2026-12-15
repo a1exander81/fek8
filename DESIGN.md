@@ -210,6 +210,8 @@ Depth comes from tonal layering on the violet hue and from light falling off int
 - **Pop** (`box-shadow: 0 12px 40px oklch(0 0 0 / 0.35)`): app menus and toasts.
 - **Lift** (`box-shadow: 0 1px 4px oklch(0 0 0 / 0.3)`): the selected app tab.
 - **Knob** (`box-shadow: 0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3)`): the app's before/after handle.
+- **Edge** (`box-shadow: 0 0 0 1px oklch(0 0 0 / 0.18)`): a dark hairline that keeps the before/after divider line visible on light pictures.
+- **Thumb** (`box-shadow: 0 1px 3px oklch(0 0 0 / 0.4)`): the small thumb on the before/after range.
 
 The top bar and the bottom scrim are gradients from 94% and 92% ground to transparent, so content passing under them fades rather than collides.
 

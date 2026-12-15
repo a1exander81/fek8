@@ -44,7 +44,15 @@
     const id = panels[i].id;
     if (location.hash !== '#' + id) history.replaceState(null, '', i === 0 ? location.pathname : '#' + id);
   }
-  track.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
+  // while the rooms move, their layers get will-change; it comes off when the scroll settles
+  let settle = 0;
+  const still = () => { clearTimeout(settle); track.classList.remove('is-moving'); };
+  track.addEventListener('scroll', () => {
+    if (!ticking) { ticking = true; requestAnimationFrame(paint); }
+    track.classList.add('is-moving');
+    clearTimeout(settle); settle = setTimeout(still, 250);
+  }, { passive: true });
+  track.addEventListener('scrollend', still);
   addEventListener('resize', () => { goTo(index, true); paint(); });
 
   // ---- vertical wheel turns one page at a time (a trackpad's sideways swipe stays native)
@@ -73,7 +81,8 @@
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
-    if (t.closest && t.closest('input, textarea, select, [contenteditable], model-viewer')) return;
+    // these use the arrow keys themselves: the 3D viewer turns, a long command scrolls sideways
+    if (t.closest && t.closest('input, textarea, select, [contenteditable], model-viewer, .cmd code')) return;
     const map = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 };
     if (e.key in map) { e.preventDefault(); goTo(index + map[e.key]); }
     else if (e.key === ' ' && !(t.closest && t.closest('button, a'))) { e.preventDefault(); goTo(index + (e.shiftKey ? -1 : 1)); }
@@ -91,6 +100,14 @@
 
   // ---- the 3D disguise: a real model in <model-viewer>, loaded once the visitor heads past Home
   const model = document.getElementById('disguise3d');
+  // keyboard focus lands inside the viewer's shadow DOM, where :focus-visible on the element never matches
+  let keyboard = false;
+  addEventListener('keydown', () => { keyboard = true; }, true);
+  addEventListener('pointerdown', () => { keyboard = false; }, true);
+  if (model) {
+    model.addEventListener('focusin', () => model.classList.toggle('is-key-focus', keyboard));
+    model.addEventListener('focusout', () => model.classList.remove('is-key-focus'));
+  }
   let viewerLoaded = false;
   function loadViewer() {
     if (viewerLoaded || !model) return;
