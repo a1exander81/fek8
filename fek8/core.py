@@ -342,12 +342,17 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                 util.create_temp(v.filename)
                 update_status('Extracting frames...')
                 set_progress('Extracting frames from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
-                ffmpeg.extract_frames(v.filename,v.startframe,v.endframe, fps)
+                extracted = ffmpeg.extract_frames(v.filename,v.startframe,v.endframe, fps)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
                     return
 
                 temp_frame_paths = util.get_temp_frame_paths(v.filename)
+                if not extracted or not temp_frame_paths:
+                    record_failure(v.filename, 'the frames could not be read')
+                    if temp_frame_paths and not fek8.globals.keep_frames:
+                        util.delete_temp_frames(temp_frame_paths[0])
+                    continue
                 set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                 process_mgr.run_batch(temp_frame_paths, temp_frame_paths, fek8.globals.execution_threads)
                 if not fek8.globals.processing:
@@ -361,10 +366,15 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     util.sort_rename_frames(extract_path)                                    
                 
                 set_progress('Making the video from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
-                if not ffmpeg.create_video(v.filename, v.finalname, fps):
-                    record_failure(v.filename, 'the video could not be made')
+                made = ffmpeg.create_video(v.filename, v.finalname, fps)
                 if not fek8.globals.keep_frames:
                     util.delete_temp_frames(temp_frame_paths[0])
+                if not made:
+                    # FFmpeg failed: whatever it left behind is unusable, so drop it and move on to the next file
+                    record_failure(v.filename, 'the video could not be made')
+                    if os.path.isfile(v.finalname):
+                        os.remove(v.finalname)
+                    continue
             else:
                 if util.has_extension(v.filename, ['gif']):
                     skip_audio = True
@@ -396,8 +406,15 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     update_status('Creating final GIF')
                     set_progress('Making the GIF for', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                     ffmpeg.create_gif_from_video(video_file_name, destination)
-                    if os.path.isfile(destination):
+                    if has_output(destination):
                         os.remove(video_file_name)
+                    else:
+                        # keep the swapped clip rather than lose it: saved, but as a video
+                        if os.path.isfile(destination):
+                            os.remove(destination)
+                        destination = util.replace_template(video_file_name, index=index)
+                        shutil.move(video_file_name, destination)
+                        record_failure(v.filename, 'saved as a video, not a GIF')
                 else:
                     skip_audio = fek8.globals.skip_audio
                     destination = util.replace_template(video_file_name, index=index)

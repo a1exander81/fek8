@@ -713,7 +713,7 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
         final = progress_html({'stage': 'error', 'message': str(failure[0])})
     elif stopped:
         final = progress_html({'stage': 'stopped'})
-    elif problems and sum(1 for _, why in problems if why != 'saved without sound') >= len(list_files_process):
+    elif problems and sum(1 for _, why in problems if not why.startswith('saved ')) >= len(list_files_process):
         gr.Warning('Nothing was saved. The Terminal window has the details.')
         final = progress_html({'stage': 'error', 'message': '; '.join(f'{name}: {why}' for name, why in problems)})
     else:
