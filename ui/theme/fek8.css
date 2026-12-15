@@ -23,6 +23,22 @@
   --fs-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --fs-glass: oklch(0.13 0.01 290 / 0.66);
   --fs-glass-hover: oklch(0.13 0.01 290 / 0.82);
+  --fs-flash-line: oklch(0.885 0.175 97 / 0.35);
+  --fs-danger-line: oklch(0.74 0.15 25 / 0.35);
+  --fs-scrim: oklch(0.1 0.01 290 / 0.58);
+  --fs-knob: #fff;                              /* switch knobs and the before/after handle */
+  --fs-knob-ink: oklch(0.2 0.02 290);
+  --fs-on-media: #fff;                          /* text laid over a photo or video */
+  --fs-letterbox: #000;                         /* behind media that doesn't fill its frame */
+  --fs-shadow-lift: 0 1px 4px oklch(0 0 0 / 0.3);
+  --fs-shadow-pop: 0 12px 40px oklch(0 0 0 / 0.35);
+  --fs-shadow-knob: 0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3);
+  --fs-switch-w: 44px;
+  --fs-switch-h: 26px;
+  --fs-switch-gap: 14px;
+  /* drawn icons, used as masks so they take the text colour */
+  --fs-icon-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M6 9.5l6 6 6-6'/%3e%3c/svg%3e");
+  --fs-icon-reset: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 8.9M4.5 4.5v4.4h4.4'/%3e%3c/svg%3e");
   --fs-font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", system-ui, sans-serif;
 
   /* Gradio theme variables */
@@ -126,10 +142,10 @@
   --section-header-text-weight: 650;
   --accordion-text-color: var(--fs-text);
   --error-background-fill: var(--fs-danger-wash);
-  --error-border-color: oklch(0.74 0.15 25 / 0.35);
+  --error-border-color: var(--fs-danger-line);
   --error-text-color: var(--fs-danger);
-  --shadow-drop: 0 12px 40px oklch(0 0 0 / 0.35);
-  --shadow-drop-lg: 0 12px 40px oklch(0 0 0 / 0.35);
+  --shadow-drop: var(--fs-shadow-pop);
+  --shadow-drop-lg: var(--fs-shadow-pop);
   --shadow-spread: 0px;
   color-scheme: dark;
   accent-color: var(--fs-flash);
@@ -173,7 +189,7 @@ footer { display: none !important; }
   transition: background-color 150ms var(--fs-ease), color 150ms var(--fs-ease);
 }
 .tabs .tab-container button:hover { color: var(--fs-text) !important; }
-.tabs .tab-container button.selected { background: var(--fs-text) !important; color: var(--fs-ground) !important; box-shadow: 0 1px 4px oklch(0 0 0 / 0.3); }
+.tabs .tab-container button.selected { background: var(--fs-text) !important; color: var(--fs-ground) !important; box-shadow: var(--fs-shadow-lift); }
 .tabs .tab-container button.selected::after { display: none !important; }
 .tabitem { border: 0 !important; padding: 0 !important; background: none !important; }
 
@@ -255,7 +271,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 #fs-results > .column { background: var(--fs-surface); border: 1px solid var(--fs-line); border-radius: 24px; padding: 8px !important; }
 
 /* progress overlays */
-.wrap.default, .wrap.translucent { background: oklch(0.1 0.01 290 / 0.58) !important; }
+.wrap.default, .wrap.translucent { background: var(--fs-scrim) !important; }
 .progress-bar { background: var(--fs-flash) !important; }
 .eta-bar { background: var(--fs-flash-wash) !important; }
 
@@ -319,7 +335,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 /* Gradio measures tab widths with hidden copies; keep the pill styling off those, and theme its "more" menu */
 .tabs .visually-hidden, .tabs .visually-hidden button { background: none !important; box-shadow: none !important; }
 .tabs .overflow-menu > button { height: 36px; width: 40px; border-radius: 999px !important; border: 1px solid var(--fs-line) !important; background: var(--fs-surface) !important; color: var(--fs-text-2); }
-.tabs .overflow-dropdown { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; padding: 6px !important; box-shadow: 0 12px 40px oklch(0 0 0 / 0.35) !important; }
+.tabs .overflow-dropdown { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; padding: 6px !important; box-shadow: var(--fs-shadow-pop) !important; }
 .tabs .overflow-dropdown button { height: 36px; border-radius: 12px !important; color: var(--fs-text) !important; background: transparent !important; box-shadow: none !important; }
 .tabs .overflow-dropdown button:hover { background: var(--fs-surface-3) !important; }
 
@@ -329,11 +345,11 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-drop td, #fs-result-files td { border: 0 !important; color: var(--fs-text-2); font-size: 13.5px; }
 
 /* toasts */
-.toast-body { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; box-shadow: 0 12px 40px oklch(0 0 0 / 0.35) !important; }
+.toast-body { background: var(--fs-surface-2) !important; border: 1px solid var(--fs-line) !important; border-radius: 16px !important; box-shadow: var(--fs-shadow-pop) !important; }
 .toast-title { color: var(--fs-text) !important; font-weight: 650 !important; }
 .toast-text, .toast-details { color: var(--fs-text-2) !important; }
 .toast-icon, .toast-close { color: var(--fs-text-2) !important; }
-.toast-body.error { background: var(--fs-danger-wash) !important; border-color: oklch(0.74 0.15 25 / 0.35) !important; }
+.toast-body.error { background: var(--fs-danger-wash) !important; border-color: var(--fs-danger-line) !important; }
 .toast-body.error .toast-icon, .toast-body.error .toast-title { color: var(--fs-danger) !important; }
 .toast-body .timer { background: var(--fs-flash) !important; }
 
@@ -372,17 +388,18 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 /* 7. on/off settings are the switch, not checkboxes (single checkboxes only, not option groups) */
 .block > label > input[type="checkbox"] {
   -webkit-appearance: none; appearance: none; flex: none; position: relative;
-  width: 44px !important; height: 26px !important; margin: 0 4px 0 0 !important; padding: 0 !important;
+  width: var(--fs-switch-w) !important; height: var(--fs-switch-h) !important; margin: 0 !important; padding: 0 !important;
   border: 0 !important; border-radius: 999px !important; box-shadow: none !important; cursor: pointer;
-  background: radial-gradient(circle 11px at 13px 50%, #fff 95%, transparent 100%) no-repeat, var(--fs-surface-4) !important;
+  background: radial-gradient(circle calc(var(--fs-switch-h) / 2 - 2px) at calc(var(--fs-switch-h) / 2) 50%, var(--fs-knob) 95%, transparent 100%) no-repeat, var(--fs-surface-4) !important;
   transition: background-color 200ms var(--fs-ease);
 }
 .block > label > input[type="checkbox"]:checked {
-  background: radial-gradient(circle 11px at 31px 50%, #fff 95%, transparent 100%) no-repeat, var(--fs-flash) !important;
+  background: radial-gradient(circle calc(var(--fs-switch-h) / 2 - 2px) at calc(var(--fs-switch-w) - var(--fs-switch-h) / 2) 50%, var(--fs-knob) 95%, transparent 100%) no-repeat, var(--fs-flash) !important;
 }
 .block > label > input[type="checkbox"]:focus-visible { outline: 2px solid var(--fs-flash) !important; outline-offset: 2px; }
 .block > label > input[type="checkbox"]:disabled { opacity: 0.5; cursor: not-allowed; }
-.block > label:has(> input[type="checkbox"]) { align-items: center; gap: 10px; }
+.block > label:has(> input[type="checkbox"]) { align-items: center; gap: var(--fs-switch-gap); }
+.block > label:has(> input[type="checkbox"]) > span { margin-left: 0 !important; padding-left: 0 !important; }
 
 /* 8. no text glyphs as icons: uploads drop their (pointless) download cell; results get a drawn icon */
 .fs-drop td.download { display: none !important; }
@@ -421,7 +438,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-cmp { --pos: 50%; display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .fs-cmp-frame {
   position: relative; width: min(100%, calc(72vh * var(--ar))); max-width: 100%;
-  border-radius: 12px; overflow: hidden; background: #000;
+  border-radius: 12px; overflow: hidden; background: var(--fs-letterbox);
   cursor: ew-resize; touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
 .fs-cmp-layer { position: absolute; inset: 0; }
@@ -432,20 +449,20 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-cmp-layer.after { clip-path: inset(0 0 0 var(--pos)); }
 
 .fs-cmp-divider { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 0; z-index: 2; }
-.fs-cmp-line { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: #fff; box-shadow: 0 0 0 1px oklch(0 0 0 / 0.18); }
+.fs-cmp-line { position: absolute; top: 0; bottom: 0; left: -1px; width: 2px; background: var(--fs-knob); box-shadow: 0 0 0 1px oklch(0 0 0 / 0.18); }
 .fs-cmp-knob {
   position: absolute; top: 50%; left: 0; translate: -50% -50%;
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
-  background: #fff; color: oklch(0.2 0.02 290); cursor: ew-resize; touch-action: none;
-  box-shadow: 0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3);
+  background: var(--fs-knob); color: var(--fs-knob-ink); cursor: ew-resize; touch-action: none;
+  box-shadow: var(--fs-shadow-knob);
 }
-.fs-cmp-knob svg { color: oklch(0.2 0.02 290) !important; }
-.fs-cmp-knob svg, .fs-cmp-knob svg path { width: 22px; height: 22px; fill: none !important; stroke: oklch(0.2 0.02 290) !important; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.fs-cmp-knob svg { color: var(--fs-knob-ink) !important; }
+.fs-cmp-knob svg, .fs-cmp-knob svg path { width: 22px; height: 22px; fill: none !important; stroke: var(--fs-knob-ink) !important; stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
 .fs-cmp-knob:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 3px; }
 
 .fs-cmp-tag {
   position: absolute; top: 12px; z-index: 2; pointer-events: none;
-  padding: 4px 10px; border-radius: 999px; background: var(--fs-glass); color: #fff;
+  padding: 4px 10px; border-radius: 999px; background: var(--fs-glass); color: var(--fs-on-media);
   font-size: 12.5px; font-weight: 600; line-height: 1.4;
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   transition: opacity 150ms var(--fs-ease);
@@ -486,11 +503,11 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 }
 .fs-cmp-seek::-webkit-slider-thumb {
   -webkit-appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
-  background: #fff; box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
+  background: var(--fs-knob); box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
 }
 .fs-cmp-seek::-moz-range-track { height: 4px; border-radius: 999px; background: var(--fs-surface-4); }
 .fs-cmp-seek::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--fs-text); }
-.fs-cmp-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.fs-cmp-seek::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--fs-knob); }
 .fs-cmp-seek:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 4px; border-radius: 999px; }
 
 @media (max-width: 720px) {
@@ -531,8 +548,8 @@ h1.fs-brand { margin: 0 !important; font-size: 17px !important; line-height: 1.2
 .fs-prog.is-busy .fs-prog-fill { width: 30%; animation: fs-prog-busy 1.4s var(--fs-ease) infinite; }
 @keyframes fs-prog-busy { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .fs-prog.is-busy .fs-prog-fill { width: 100%; opacity: 0.35; transform: none; } }
-.fs-prog.is-done { background: var(--fs-flash-wash); border: 1px solid oklch(0.885 0.175 97 / 0.35); }
-.fs-prog.is-error { background: var(--fs-danger-wash); border: 1px solid oklch(0.74 0.15 25 / 0.35); }
+.fs-prog.is-done { background: var(--fs-flash-wash); border: 1px solid var(--fs-flash-line); }
+.fs-prog.is-error { background: var(--fs-danger-wash); border: 1px solid var(--fs-danger-line); }
 .fs-prog.is-error .fs-prog-stage { color: var(--fs-danger); }
 
 /* short explanations inside a panel: same voice as the consent note, inside the panel padding */
@@ -565,14 +582,22 @@ h1.fs-brand { margin: 0 !important; font-size: 17px !important; line-height: 1.2
 /* a switch's hint goes under its label, so it never reads as part of the switch above */
 .block:has(> label > input[type="checkbox"]) { display: flex !important; flex-direction: column; }
 .block:has(> label > input[type="checkbox"]) > label { order: 1; }
-.block:has(> label > input[type="checkbox"]) > div:not(.wrap) { order: 2; padding-left: 58px; margin-top: -2px; }
+.block:has(> label > input[type="checkbox"]) > div:not(.wrap) { order: 2; padding-left: calc(var(--fs-switch-w) + var(--fs-switch-gap)); margin-top: -2px; }
 .block:has(> label > input[type="checkbox"]) > div:not(.wrap) p { margin: 0; font-size: 12.5px; color: var(--fs-text-3); }
 
 /* a face set with no faces yet shows no heading for them */
 .fs-set-faces:has(.fs-faces > .empty) { display: none !important; }
 
 /* slider reset buttons reach the 24px minimum target */
-button.reset-button { min-width: 28px; min-height: 28px; border-radius: 999px; }
+button.reset-button {
+  display: inline-grid; place-items: center; min-width: 28px; min-height: 28px; padding: 0; border-radius: 999px;
+  font-size: 0 !important; color: var(--fs-text-3) !important;
+}
+button.reset-button::before {
+  content: ""; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: var(--fs-icon-reset) center / contain no-repeat; mask: var(--fs-icon-reset) center / contain no-repeat;
+}
+button.reset-button:hover { color: var(--fs-text) !important; }
 button.reset-button:hover { background: var(--fs-surface-3); }
 
 /* a quiet button that can't be pressed right now looks it (Stop before a swap starts) */
@@ -584,3 +609,12 @@ button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }
 
 /* a finished run with files to check is not the celebratory yellow */
 .fs-prog.is-done.has-problems { background: var(--fs-surface-2); border-color: var(--fs-line-strong); }
+
+/* accordions: a drawn chevron in place of Gradio's text triangle; points right when closed, down when open */
+.label-wrap .icon {
+  font-size: 0 !important; width: 16px; height: 16px; flex: none; background: currentColor; color: var(--fs-text-3);
+  -webkit-mask: var(--fs-icon-chevron) center / contain no-repeat; mask: var(--fs-icon-chevron) center / contain no-repeat;
+  transform: rotate(-90deg) !important; transition: transform 200ms var(--fs-ease), color 150ms;
+}
+.label-wrap.open .icon { transform: none !important; }
+.label-wrap:hover .icon { color: var(--fs-text); }
