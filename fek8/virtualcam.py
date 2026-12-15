@@ -54,8 +54,14 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num,wid
         if not ret:
             break
 
-        if len(fek8.globals.INPUT_FACESETS) > 0:
-            frame = live_swap(frame, options)
+        # this frame's own copy of the face list: faces can be added or removed while the camera runs
+        faces = list(fek8.globals.INPUT_FACESETS)
+        if faces:
+            # use the face picked under Your face, as photo and video swaps do; fall back to the first
+            # when the pick is gone (removed or cleared)
+            picked = ui.globals.ui_SELECTED_INPUT_FACE_INDEX
+            options.selected_index = picked if 0 <= picked < len(faces) else 0
+            frame = live_swap(frame, options, faces)
         if cam:
             cam.send(frame)
             cam.sleep_until_next_frame()

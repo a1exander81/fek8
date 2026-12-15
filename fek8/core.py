@@ -224,7 +224,9 @@ def get_processing_plugins(masking_engine):
     return processors
 
 
-def live_swap(frame, options):
+def live_swap(frame, options, input_faces=None):
+    """Swap one frame. input_faces defaults to the current face list; the Live Cam passes its own
+    snapshot, so a face removed mid-frame can't shift the list under it."""
     global process_mgr
 
     if frame is None:
@@ -232,10 +234,9 @@ def live_swap(frame, options):
 
     if process_mgr is None:
         process_mgr = ProcessMgr(None)
-    
-#    if len(fek8.globals.INPUT_FACESETS) <= selected_index:
-#        selected_index = 0
-    process_mgr.initialize(fek8.globals.INPUT_FACESETS, fek8.globals.TARGET_FACES, options)
+
+    faces = fek8.globals.INPUT_FACESETS if input_faces is None else input_faces
+    process_mgr.initialize(faces, fek8.globals.TARGET_FACES, options)
     newframe = process_mgr.process_frame(frame)
     if newframe is None:
         return frame
