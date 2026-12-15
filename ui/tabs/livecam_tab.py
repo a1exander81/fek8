@@ -1,4 +1,5 @@
 import time
+import threading
 import gradio as gr
 import fek8.globals
 import ui.globals
@@ -8,6 +9,11 @@ camera_frame = None
 
 # the preview needs no more than the camera's own frame rate
 PREVIEW_INTERVAL = 1 / 30
+
+# pages currently showing the camera; when the last one goes away (tab closed, reloaded) the camera
+# turns off, unless it is feeding the OBS virtual camera for a call
+_viewers = 0
+_viewers_lock = threading.Lock()
 
 # The Live Cam has its own quality, separate from Photos & Video: Pro and Ultra take seconds a frame,
 # which freezes a live picture. Fair costs about twice Fast per frame (M4 benchmark in swap_tab.py).
@@ -51,35 +57,53 @@ def livecam_tab():
                         bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
                 gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
 
-    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden')
+    # concurrency_limit=None: each page's preview is its own loop, so a new Start never waits behind
+    # an old one (with Gradio's default of one at a time, a leftover preview blocked every later click)
+    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
 def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, cam, reso):
-    from fek8.virtualcam import start_virtual_cam
+    from fek8 import virtualcam
     from fek8.utilities import convert_to_gradio
+    global _viewers
 
-    live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
-    # no enhancer live: every one of them costs over a second a frame
-    fek8.globals.selected_enhancer = 'None'
-    fek8.globals.blend_ratio = LIVE_BLEND
-    fek8.globals.subsample_size = live['upscale']
-    start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
-    yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
-    last = None
-    last_yield = time.monotonic()
-    while True:
-        frame = ui.globals.ui_camera_frame
-        # only send a picture when the camera has produced a new one
-        if frame is not None and frame is not last:
-            last = frame
-            last_yield = time.monotonic()
-            yield gr.skip(), gr.skip(), convert_to_gradio(frame)
-        elif time.monotonic() - last_yield > 0.25:
-            # no new picture: still yield now and then, so Stop can end this loop even if the camera went quiet
-            last_yield = time.monotonic()
-            yield gr.skip(), gr.skip(), gr.skip()
-        time.sleep(PREVIEW_INTERVAL)
+    if not virtualcam.is_running():
+        live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
+        # no enhancer live: every one of them costs over a second a frame
+        fek8.globals.selected_enhancer = 'None'
+        fek8.globals.blend_ratio = LIVE_BLEND
+        fek8.globals.subsample_size = live['upscale']
+        virtualcam.start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
+    with _viewers_lock:
+        _viewers += 1
+    try:
+        yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
+        last = None
+        last_yield = time.monotonic()
+        # show pictures for as long as the camera runs; it can stop from Stop on any page or on its own
+        while virtualcam.is_running():
+            frame = ui.globals.ui_camera_frame
+            # only send a picture when the camera has produced a new one
+            if frame is not None and frame is not last:
+                last = frame
+                last_yield = time.monotonic()
+                yield gr.skip(), gr.skip(), convert_to_gradio(frame)
+            elif time.monotonic() - last_yield > 0.25:
+                # no new picture: still yield now and then, so a closed page is noticed and Stop can end this loop
+                last_yield = time.monotonic()
+                yield gr.skip(), gr.skip(), gr.skip()
+            time.sleep(PREVIEW_INTERVAL)
+        if virtualcam.cam_error:
+            gr.Warning(virtualcam.cam_error)
+        yield gr.Button(interactive=True), gr.Button(interactive=False), gr.skip()
+    finally:
+        # runs when the camera stops and when the page goes away mid-preview
+        with _viewers_lock:
+            _viewers -= 1
+            last_viewer = _viewers == 0
+        if last_viewer and not virtualcam.cam_to_obs:
+            virtualcam.stop_virtual_cam()
 
 
 def stop_swap():
