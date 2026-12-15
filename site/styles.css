@@ -283,13 +283,13 @@ body[data-room="0"] .arrow-next .ico { animation: nudge 2.6s var(--ease) 1.2s in
   .stage { width: min(100%, 52svh); aspect-ratio: 1; }
   .photo-how { display: none; }
   .panel-how .title { font-size: 2.5rem; }
-  .steps { margin-top: 22px; gap: 18px; }
+  .steps { margin-top: 22px; gap: 14px; }
   .steps li { padding-left: 42px; }
   .steps li::before { width: 28px; height: 28px; font-size: 14px; }
   .steps h3 { margin: 2px 0 4px; font-size: 19px; }
   .steps p { font-size: 14.5px; line-height: 1.45; }
   .cmd { margin-top: 8px; }
-  .more { margin-top: 20px; }
+  .more { margin-top: 14px; }
   .hint { right: var(--gutter); bottom: calc(18px + 48px + 14px); }
   .hint-scroll { display: none; }
   .hint-swipe { display: inline; }
