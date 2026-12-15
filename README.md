@@ -1,3 +1,5 @@
+<p><img src="ui/theme/favicon.svg" width="96" height="96" alt=""></p>
+
 # fek8
 
 Say it out loud: **"fake it"**.
