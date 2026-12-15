@@ -1,5 +1,7 @@
 import os
+import sys
 import shutil
+import subprocess
 import pathlib
 import html
 import hashlib
@@ -111,6 +113,8 @@ def swap_tab():
                         bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
                         gr.Button("Open output folder", size='sm', elem_classes=["fs-quiet"], min_width=140).click(fn=lambda: util.open_folder(fek8.globals.output_path))
                     fs_progress = gr.HTML("", elem_id="fs-progress")
+                    progress_timer = gr.Timer(2.0)
+                    seen_run = gr.State("")
                 gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
 
                 with gr.Accordion(label="More options", open=False, elem_classes=["fs-more"]):
@@ -198,10 +202,11 @@ def swap_tab():
     start_event = bt_start.click(fn=start_swap, 
         inputs=[ui.globals.ui_selected_swap_model, output_method, ui.globals.ui_selected_enhancer, selected_face_detection, fek8.globals.keep_frames, fek8.globals.wait_after_extraction,
                     fek8.globals.skip_audio, max_face_distance, ui.globals.ui_blend_ratio, selected_mask_engine, clip_text,video_swapping_method, no_face_action, vr_mode, autorotate, chk_restoreoriginalmouth, num_swap_steps, ui.globals.ui_upscale, maskimage],
-        outputs=[bt_start, bt_stop, resultfiles, fs_progress], show_progress='hidden')
+        outputs=[bt_start, bt_stop, resultfiles, fs_progress, seen_run], show_progress='hidden')
     after_swap_event = start_event.success(fn=on_resultfiles_finished, inputs=[resultfiles], outputs=[resultimage, resultvideo, fs_compare])
 
     bt_stop.click(fn=stop_swap, outputs=[bt_start, bt_stop, fs_progress], queue=False)
+    progress_timer.tick(fn=sync_progress, inputs=[seen_run], outputs=[bt_start, bt_stop, resultfiles, fs_progress, seen_run, resultimage, resultvideo, fs_compare], queue=False, show_progress='hidden')
 
     bt_refresh_preview.click(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs)            
     bt_toggle_masking.click(fn=on_toggle_masking, inputs=[previewimage, maskimage], outputs=[previewimage, maskimage])            
@@ -638,11 +643,11 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
 
     if list_files_process is None or len(list_files_process) <= 0:
         gr.Warning('Add a photo or video under Target first.')
-        yield gr.Button(variant="primary"), gr.skip(), gr.skip(), ""
+        yield gr.Button(variant="primary"), gr.skip(), gr.skip(), "", gr.skip()
         return
     if len(fek8.globals.INPUT_FACESETS) < 1:
         gr.Warning('Add a face photo under Your face first.')
-        yield gr.Button(variant="primary"), gr.skip(), gr.skip(), ""
+        yield gr.Button(variant="primary"), gr.skip(), gr.skip(), "", gr.skip()
         return
     
     if fek8.globals.CFG.clear_output:
@@ -671,7 +676,7 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     if fek8.globals.swap_mode == 'selected':
         if len(fek8.globals.TARGET_FACES) < 1:
             gr.Warning('Pick the face to replace first: select a target, then "Use face from this frame".')
-            yield gr.Button(variant="primary"), gr.skip(), gr.skip(), ""
+            yield gr.Button(variant="primary"), gr.skip(), gr.skip(), "", gr.skip()
             return
 
     is_processing = True
@@ -680,23 +685,35 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     state.update(stage='Loading the swap model', done=0, total=0, started=time.time(), stage_started=time.time(), failed=[])
     # set before the worker starts, so a Stop from the last run can't read as a Stop of this one
     fek8.globals.processing = True
-    yield gr.Button(variant="secondary", interactive=False), gr.Button(variant="primary", interactive=True), None, progress_html(state)
+    yield gr.Button(variant="secondary", interactive=False), gr.Button(variant="primary", interactive=True), None, progress_html(state), gr.skip()
     fek8.globals.execution_threads = fek8.globals.CFG.max_threads
     fek8.globals.video_encoder = fek8.globals.CFG.output_video_codec
     fek8.globals.video_quality = fek8.globals.CFG.video_quality
     fek8.globals.max_memory = fek8.globals.CFG.memory_limit if fek8.globals.CFG.memory_limit > 0 else None
 
     fs_before = fs_output_snapshot()
-    failure = []
+    run_id = fek8.globals.swap_run.get('id', 0) + 1
+    fek8.globals.swap_run = {'id': run_id, 'phase': 'running'}
     def work():
         global is_processing
+        awake = keep_mac_awake()
+        failure = []
         try:
             batch_process_regular(swap_model, output_method, list_files_process, mask_engine, clip_text, processing_method == "In-Memory processing", imagemask, restore_original_mouth, num_swap_steps, None, SELECTED_INPUT_FACE_INDEX)
         except Exception as e:
             traceback.print_exc()
             failure.append(e)
         finally:
-            is_processing = False
+            try:
+                fek8.globals.swap_run = finish_run(run_id, failure, state, fs_before)
+            except Exception as e:
+                # never leave pages showing a swap that's over as still running
+                traceback.print_exc()
+                fek8.globals.swap_run = {'id': run_id, 'phase': 'done', 'html': progress_html({'stage': 'error', 'message': str(e)}), 'files': None, 'stopped': False, 'warning': None}
+            finally:
+                is_processing = False
+                if awake:
+                    awake.terminate()
     # copy the event's context so messages from the swap still reach this browser tab
     worker = threading.Thread(target=contextvars.copy_context().run, args=(work,), daemon=True)
     worker.start()
@@ -704,29 +721,65 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
         worker.join(0.5)
         if worker.is_alive():
             # Stop only asks the worker to finish; it keeps running until the frames in hand are done
-            yield gr.skip(), gr.skip(), gr.skip(), progress_html(state if fek8.globals.processing else {'stage': 'stopping'})
+            yield gr.skip(), gr.skip(), gr.skip(), progress_html(state if fek8.globals.processing else {'stage': 'stopping'}), gr.skip()
 
+    run = fek8.globals.swap_run
+    if run.get('warning'):
+        gr.Warning(run['warning'])
+    # tell this page it has the result, so the status check doesn't deliver it a second time
+    yield gr.Button(variant="primary", interactive=True), gr.Button(variant="secondary", interactive=False), (gr.skip() if run.get('stopped') else run.get('files')), run.get('html', ''), f"{run['id']}:done"
+
+
+def keep_mac_awake():
+    """A sleeping Mac stops swapping, so stop idle sleep for as long as a swap runs.
+    Closing the lid still sleeps it. caffeinate also ends by itself if fek8 quits."""
+    if sys.platform != 'darwin' or not shutil.which('caffeinate'):
+        return None
+    try:
+        return subprocess.Popen(['caffeinate', '-i', '-w', str(os.getpid())], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except OSError:
+        return None
+
+
+def finish_run(run_id, failure, state, fs_before):
+    """The finished swap as every open page should show it: its final bar, its files, and any warning."""
     stopped = not fek8.globals.processing
     problems = state.get('failed') or []
+    warning = None
     if failure:
-        gr.Warning(f'The swap stopped with an error: {failure[0]}. The Terminal window has the details.')
+        warning = f'The swap stopped with an error: {failure[0]}. The Terminal window has the details.'
         final = progress_html({'stage': 'error', 'message': str(failure[0])})
     elif stopped:
         final = progress_html({'stage': 'stopped'})
     elif problems and sum(1 for _, why in problems if not why.startswith('saved ')) >= len(list_files_process):
-        gr.Warning('Nothing was saved. The Terminal window has the details.')
+        warning = 'Nothing was saved. The Terminal window has the details.'
         final = progress_html({'stage': 'error', 'message': '; '.join(f'{name}: {why}' for name, why in problems)})
     else:
         final = progress_html({'stage': 'finished', 'started': state.get('started', time.time()), 'problems': problems})
     fs_remember_sources(fs_before, list_files_process)
     outdir = pathlib.Path(fek8.globals.output_path)
     outfiles = [str(item) for item in outdir.rglob("*") if item.is_file()]
-    if stopped:
-        yield gr.Button(variant="primary", interactive=True), gr.Button(variant="secondary", interactive=False), gr.skip(), final
-    elif len(outfiles) > 0:
-        yield gr.Button(variant="primary", interactive=True),gr.Button(variant="secondary", interactive=False),gr.Files(value=outfiles), final
-    else:
-        yield gr.Button(variant="primary", interactive=True),gr.Button(variant="secondary", interactive=False),None, final
+    return {'id': run_id, 'phase': 'done', 'html': final, 'files': outfiles or None, 'stopped': stopped, 'warning': warning}
+
+
+def sync_progress(seen):
+    """Every couple of seconds each open page asks how the swap is going. A page whose live link broke,
+    say while the Mac slept, catches up here instead of showing a stale bar forever."""
+    skip = gr.skip()
+    run = fek8.globals.swap_run
+    if not run:
+        return (skip,) * 8
+    key = f"{run['id']}:{run['phase']}"
+    if run['phase'] == 'running':
+        bar = progress_html(fek8.globals.progress_state if fek8.globals.processing else {'stage': 'stopping'})
+        if key == seen:
+            return skip, skip, skip, bar, skip, skip, skip, skip
+        return gr.Button(variant="secondary", interactive=False), gr.Button(variant="primary", interactive=fek8.globals.processing), skip, bar, key, skip, skip, skip
+    if key == seen:
+        return (skip,) * 8
+    files = None if run.get('stopped') else run.get('files')
+    preview = (*display_output(files[0]), fs_compare_html(files[0])) if files else (skip, skip, skip)
+    return gr.Button(variant="primary", interactive=True), gr.Button(variant="secondary", interactive=False), (files if files else skip), run.get('html', ''), key, *preview
 
 
 def stop_swap():
@@ -807,6 +860,12 @@ def progress_html(state: dict) -> str:
     # the first frames include warm-up, so wait for a steady rate before promising a time
     settled = done >= min(10, total)
     left = ("almost done" if done >= total else _time_left((total - done) / rate)) if rate and settled else "working out the time left"
+    last = state.get('last_frame_at')
+    if rate and last and done < total:
+        quiet = time.time() - last
+        # far longer than a frame takes: say so, rather than count down a time that isn't passing
+        if quiet > max(30, 8 / rate):
+            left = f"waiting, no new frame for {_duration(quiet)}"
     noun = unit if total != 1 else unit.rstrip('s')
     meta = f'{done:,} of {total:,} {noun}'
     if rate and settled:

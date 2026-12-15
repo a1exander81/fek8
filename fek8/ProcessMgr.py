@@ -1,4 +1,5 @@
 import os
+import time
 import cv2 
 import numpy as np
 import psutil
@@ -13,6 +14,7 @@ from typing import Any, List, Callable
 from fek8.typing import Frame, Face
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from threading import Thread, Lock
+from collections import deque
 from queue import Queue
 from tqdm import tqdm
 from fek8.ffmpeg_writer import FFMPEG_VideoWriter
@@ -45,6 +47,32 @@ def pick_queue(queue: Queue[str], queue_per_future: int) -> List[str]:
             queues.append(queue.get())
     return queues
 
+
+
+_rate_lock = Lock()
+RATE_WINDOW = 60.0   # seconds of recent frames the speed is measured over
+
+
+def record_frame_done(done: int, total: int) -> None:
+    """Tell the app's progress bar a frame is finished, and keep an honest speed for its time-left.
+    The speed comes from the last minute of frames only. After a pause, such as the Mac sleeping,
+    it starts measuring afresh, so the pause doesn't drag the estimate for the rest of the run."""
+    now = time.time()
+    state = fek8.globals.progress_state
+    with _rate_lock:
+        window = state.get('window')
+        if window is None:
+            window = state['window'] = deque()
+        rate = state.get('rate')
+        if window and rate and now - window[-1][0] > max(30.0, 8 / rate):
+            window.clear()
+        window.append((now, done))
+        while len(window) > 2 and now - window[0][0] > RATE_WINDOW:
+            window.popleft()
+        (t0, n0), (t1, n1) = window[0], window[-1]
+        if n1 > n0 and t1 > t0:
+            rate = (n1 - n0) / (t1 - t0)
+        state.update(done=done, total=total, rate=rate, last_frame_at=now)
 
 
 class ProcessMgr():
@@ -367,8 +395,7 @@ class ProcessMgr():
             'execution_threads': self.num_threads
         })
         progress.update(1)
-        rate = progress.format_dict.get('rate')
-        fek8.globals.progress_state.update(done=progress.n, total=self.total_frames, rate=rate)
+        record_frame_done(progress.n, self.total_frames)
 
 
 

@@ -170,7 +170,7 @@ def set_display_ui(function):
 def set_progress(stage: str, **values) -> None:
     """Tell the app's progress bar what is happening now. A new stage restarts the frame count."""
     import time as _time
-    fek8.globals.progress_state.update(stage=stage, done=0, total=0, rate=None, stage_started=_time.time())
+    fek8.globals.progress_state.update(stage=stage, done=0, total=0, rate=None, window=None, last_frame_at=None, stage_started=_time.time())
     fek8.globals.progress_state.update(values)
 
 

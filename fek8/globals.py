@@ -57,3 +57,5 @@ CFG: Settings = None
 
 # what the app shows while a swap runs (ui/tabs/swap_tab.py reads it, fek8/core.py and ProcessMgr.py write it)
 progress_state = {}
+# the latest swap as every open page should show it: its id, 'running' or 'done', and when done its final bar and files
+swap_run = {}
