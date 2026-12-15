@@ -411,6 +411,8 @@ def on_select_input_face(evt: gr.SelectData):
     global SELECTED_INPUT_FACE_INDEX
 
     SELECTED_INPUT_FACE_INDEX = evt.index
+    # the Live Cam reads this on every frame, so a click changes the live face straight away
+    ui.globals.ui_SELECTED_INPUT_FACE_INDEX = evt.index
 
 
 def remove_selected_input_face():
