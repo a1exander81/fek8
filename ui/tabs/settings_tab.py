@@ -49,7 +49,7 @@ def settings_tab():
             with gr.Group(elem_classes=["fs-section"]):
                 gr.Markdown("## Server", elem_classes=["fs-heading"])
                 gr.HTML('<p class="fs-note">fek8 only opens on this Mac. Change these only if you know you need to. They apply after Restart fek8.</p>')
-                input_server_name = gr.Textbox(label="Server name", lines=1, info="127.0.0.1 or empty keeps fek8 on this Mac", value=fek8.globals.CFG.server_name)
+                input_server_name = gr.Textbox(label="Server name", lines=1, info="127.0.0.1 or empty keeps fek8 on this Mac. 0.0.0.0 lets other devices on your network open it, with a password that Terminal shows.", value=fek8.globals.CFG.server_name)
                 input_server_port = gr.Number(label="Server port", precision=0, info="fek8 uses 7880. 0 lets the app pick a free port.", value=fek8.globals.CFG.server_port)
 
             with gr.Column(elem_classes=["fs-action"]):

@@ -1,6 +1,9 @@
 import os
+import secrets
 import time
 import gradio as gr
+from starlette.middleware import Middleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 import fek8.globals
 import fek8.metadata
 import fek8.utilities as util
@@ -26,6 +29,25 @@ def prepare_environment():
     os.makedirs(os.environ["TEMP"], exist_ok=True)
     os.environ["GRADIO_TEMP_DIR"] = os.environ["TEMP"]
     os.environ['GRADIO_ANALYTICS_ENABLED'] = '0'
+
+# server names that keep fek8 on this Mac
+LOCAL_SERVER_NAMES = ('127.0.0.1', 'localhost')
+
+
+def network_guard(server_name):
+    """launch() arguments that stop other websites and other devices from using fek8.
+
+    On this Mac only: answer only requests addressed to 127.0.0.1 or localhost, so a website can't
+    reach fek8 by pointing a name of its own at 127.0.0.1 (DNS rebinding).
+    Open to the network: ask for a password, or anyone on the same Wi-Fi could use fek8 and see
+    what it makes. The password is server_password in config.yaml, or a new one each start."""
+    if (server_name or os.environ.get('GRADIO_SERVER_NAME') or '127.0.0.1') in LOCAL_SERVER_NAMES:
+        return dict(app_kwargs={'middleware': [Middleware(TrustedHostMiddleware, allowed_hosts=list(LOCAL_SERVER_NAMES))]})
+    password = fek8.globals.CFG.server_password or secrets.token_urlsafe(9)
+    print(f'\nfek8 is open to other devices on your network (Server name {server_name}).\n'
+          f'Sign in with  user: fek8   password: {password}\n', flush=True)
+    return dict(auth=('fek8', password), auth_message='fek8 is open to your network, so it asks for a password. It is shown in Terminal where fek8 runs.')
+
 
 # fek8's look: ui/theme/fek8.css and ui/theme/fek8.js (dark mode plus the before/after divider)
 THEME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme")
@@ -80,7 +102,6 @@ def run():
         server_port = fek8.globals.CFG.server_port
         if server_port <= 0:
             server_port = None
-        ssl_verify = False if server_name == '0.0.0.0' else True
         uii.ui_load_hooks.clear()
         with gr.Blocks(title='fek8', theme=gr.themes.Base(font=[gr.themes.Font('-apple-system'), gr.themes.Font('BlinkMacSystemFont'), 'sans-serif'], font_mono=[gr.themes.Font('ui-monospace'), gr.themes.Font('Menlo'), 'monospace']), css=mycss + theme_file('fek8.css'), js=theme_file('fek8.js', FORCE_DARK), delete_cache=(60, 86400)) as ui:
             with gr.Row(elem_id="fs-topbar"):
@@ -99,7 +120,7 @@ def run():
         uii.ui_restart_server = False
         try:
             # fek8 stays on this Mac: never a public share link
-            ui.queue().launch(inbrowser=launch_browser, server_name=server_name, server_port=server_port, share=False, favicon_path=os.path.join(THEME_DIR, 'favicon.svg'), ssl_verify=ssl_verify, prevent_thread_lock=True, show_error=True)
+            ui.queue().launch(inbrowser=launch_browser, server_name=server_name, server_port=server_port, share=False, favicon_path=os.path.join(THEME_DIR, 'favicon.svg'), prevent_thread_lock=True, show_error=True, **network_guard(server_name))
         except Exception as e:
             print(f'Exception {e} when launching Gradio Server!')
             uii.ui_restart_server = True

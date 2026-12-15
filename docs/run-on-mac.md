@@ -113,7 +113,9 @@ bash fek8.sh
 - The first time you add a face, fek8 downloads one more model (face detection, about 300 MB), so stay online until that's done too. Until it finishes, no faces are found.
 - **Keep the Terminal window open** while you use fek8. Closing it stops fek8.
 
-With the default settings, fek8 is only reachable from your own Mac: nobody else on your network or the internet can open it. Leave **Server Name** in the Settings tab empty to keep it that way. If you set it to `0.0.0.0`, the next start lets other devices on your network open fek8.
+With the default settings, fek8 is only reachable from your own Mac: nobody else on your network or the internet can open it, and websites you visit can't use it either. Leave **Server Name** in the Settings tab empty to keep it that way.
+
+If you set it to `0.0.0.0`, the next start lets other devices on your network open fek8, and it asks for a password. Terminal shows it when fek8 starts (user `fek8`), and it changes every start. To keep one password, add a line like `server_password: pick-a-long-one` to `config.yaml` in the fek8 folder.
 
 ## Step 6: Make your first result
 
