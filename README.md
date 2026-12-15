@@ -8,6 +8,27 @@ fek8 puts one person's face onto another person in photos, videos and your live 
 
 > **Before you use it, read [Use it responsibly](#use-it-responsibly).** Using someone's face without their permission can be illegal and can seriously hurt them.
 
+## Requirements
+
+| | Minimum | Recommended |
+|---|---|---|
+| **Mac** | Apple silicon: M1 or later | |
+| **macOS** | 14 Sonoma or later | the latest macOS |
+| **Memory** | 8 GB (Fast and Fair quality) | 16 GB (Pro, Ultra, long videos) |
+| **Free disk space** | 15 GB | more if you make long videos |
+| **Other** | internet for the first setup and start; [Homebrew](https://brew.sh) with Apple's Command Line Tools | a webcam for Live Cam; [OBS Studio](https://obsproject.com) to use it in video calls |
+
+Intel Macs aren't supported: the PyTorch version fek8 uses has no Intel Mac build.
+
+**Check your Mac:**
+- Open the **Apple menu › About This Mac** to see your chip, memory and macOS version.
+- After downloading fek8, run `bash fek8.sh check`. It tests each requirement and says what to fix. Setup runs the same check first and stops before installing anything if the Mac can't run fek8.
+
+Where the numbers come from:
+- **Memory:** one 1080p swap peaks at about 2 GB of memory on Fast and Fair, 3.9 GB on Pro and 5 GB on Ultra, on top of macOS and your browser.
+- **Disk:** the models take 5.4 GB and the Python packages 1.4 GB.
+- **Tested on:** macOS 15.5 on an M4 with 16 GB.
+
 ## Start
 
 New to Terminal? Follow the step-by-step guide: **[How to run fek8 on your Mac](docs/run-on-mac.md)**.
@@ -15,6 +36,7 @@ New to Terminal? Follow the step-by-step guide: **[How to run fek8 on your Mac](
 Short version:
 
 ```bash
+bash fek8.sh check   # does this Mac meet the requirements?
 bash fek8.sh setup   # first time: Python 3.11, ffmpeg, packages
 bash fek8.sh         # then open http://127.0.0.1:7880
 ```
