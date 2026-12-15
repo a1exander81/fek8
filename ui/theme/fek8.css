@@ -618,3 +618,22 @@ button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }
 }
 .label-wrap.open .icon { transform: none !important; }
 .label-wrap:hover .icon { color: var(--fs-text); }
+
+/* Quality presets: one segmented row. The chosen one is off-white like the selected tab; yellow stays with Start swap */
+#fs-preset .wrap { display: grid !important; grid-template-columns: repeat(4, 1fr); gap: 4px !important; padding: 4px; border-radius: 999px; background: var(--fs-surface); border: 1px solid var(--fs-line); }
+#fs-preset label {
+  position: relative; justify-content: center; min-height: 36px; margin: 0 !important; padding: 0 8px !important; border: 0 !important; border-radius: 999px !important;
+  background: transparent !important; box-shadow: none !important; color: var(--fs-text-2) !important; font-weight: 600; cursor: pointer;
+  transition: background-color 160ms var(--fs-ease), color 160ms var(--fs-ease);
+}
+#fs-preset label:hover { background: var(--fs-surface-3) !important; color: var(--fs-text) !important; }
+#fs-preset label.selected { background: var(--fs-text) !important; color: var(--fs-knob-ink) !important; }
+#fs-preset label.selected span { color: var(--fs-knob-ink) !important; }
+#fs-preset label input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+#fs-preset label:has(input:focus-visible) { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
+#fs-preset label span { margin: 0 !important; }
+.fs-preset-note { padding: 2px 4px 4px; font-size: 13.5px; line-height: 1.45; color: var(--fs-text-2); }
+.fs-preset-note p { margin: 0 0 2px !important; }
+.fs-preset-note strong { color: var(--fs-text); font-weight: 600; }
+.fs-preset-note .fs-preset-time { margin-top: 4px !important; color: var(--fs-text-3); }
+@media (prefers-reduced-motion: reduce) { #fs-preset label { transition: none; } }
