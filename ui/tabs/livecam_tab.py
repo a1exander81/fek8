@@ -1,6 +1,9 @@
+import base64
 import time
 import threading
+import cv2
 import gradio as gr
+from gradio.components.image import Base64ImageData
 import fek8.globals
 import ui.globals
 
@@ -27,12 +30,38 @@ LIVE_NOTE = ('<div class="fs-preset-note"><p><strong>Fast</strong> keeps the pic
              '<p class="fs-preset-time">Pro and Ultra on Photos &amp; Video are too slow for a live picture, '
              'so they don\'t apply here.</p></div>')
 
+class PreviewImage(gr.Image):
+    """The live picture, sent to the page as JPEG data held in memory.
+
+    A plain gr.Image saves every picture it shows as a file in the Gradio cache (fek8/temp): for the
+    Live Cam that left about 20 webcam pictures a second on disk, kept for a day."""
+
+    def get_block_name(self):
+        # drawn by Gradio's own image component on the page
+        return "image"
+
+    def postprocess(self, value):
+        if isinstance(value, str) and value.startswith("data:image/"):
+            return Base64ImageData(url=value)
+        return super().postprocess(value)
+
+
+def preview_data(frame):
+    """An OpenCV (BGR) frame as an in-memory JPEG data URL, or None if it can't be encoded."""
+    if frame is None:
+        return None
+    ok, jpeg = cv2.imencode('.jpg', frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+    if not ok:
+        return None
+    return 'data:image/jpeg;base64,' + base64.b64encode(jpeg).decode('ascii')
+
+
 def livecam_tab():
     # Same layout as Photos & Video: the camera picture is the stage, the controls sit in one panel beside it.
     with gr.Tab("Live Cam", elem_id="fs-tab-cam"):
         with gr.Row(elem_classes=["fs-workspace"], equal_height=False):
             with gr.Column(scale=3, elem_classes=["fs-stage"], min_width=480):
-                fake_cam_image = gr.Image(label='Live preview', show_label=False, interactive=False, format="jpeg", height=620, elem_id="fs-cam-preview")
+                fake_cam_image = PreviewImage(label='Live preview', show_label=False, interactive=False, format="jpeg", height=620, elem_id="fs-cam-preview")
 
             with gr.Column(scale=2, elem_classes=["fs-panel"], min_width=380):
                 with gr.Group(elem_classes=["fs-section"]):
@@ -65,7 +94,6 @@ def livecam_tab():
 
 def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, cam, reso):
     from fek8 import virtualcam
-    from fek8.utilities import convert_to_gradio
     global _viewers
 
     if not virtualcam.is_running():
@@ -88,7 +116,8 @@ def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, cam, reso):
             if frame is not None and frame is not last:
                 last = frame
                 last_yield = time.monotonic()
-                yield gr.skip(), gr.skip(), convert_to_gradio(frame)
+                picture = preview_data(frame)
+                yield gr.skip(), gr.skip(), picture if picture else gr.skip()
             elif time.monotonic() - last_yield > 0.25:
                 # no new picture: still yield now and then, so a closed page is noticed and Stop can end this loop
                 last_yield = time.monotonic()
