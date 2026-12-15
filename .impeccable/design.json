@@ -1,0 +1,423 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-15T04:17:53+00:00",
+  "title": "Design System: fek8",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#100f15",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "oklch(0.205 0.014 290)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "surface-raised": {
+        "role": "neutral",
+        "displayName": "Raised Surface",
+        "canonical": "oklch(0.245 0.016 290)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "oklch(0.97 0.01 290 / 0.1)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "oklch(0.97 0.01 290 / 0.22)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "text": {
+        "role": "neutral",
+        "displayName": "Off-white",
+        "canonical": "oklch(0.97 0.006 290)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "text-secondary": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "canonical": "oklch(0.81 0.012 290)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "text-tertiary": {
+        "role": "neutral",
+        "displayName": "Dusk",
+        "canonical": "oklch(0.68 0.014 290)",
+        "tonalRamp": [
+          "oklch(0.15 0.008 290)",
+          "oklch(0.25 0.009 290)",
+          "oklch(0.35 0.011 290)",
+          "oklch(0.48 0.014 290)",
+          "oklch(0.6 0.016 290)",
+          "oklch(0.72 0.014 290)",
+          "oklch(0.84 0.012 290)",
+          "oklch(0.95 0.009 290)"
+        ]
+      },
+      "flash": {
+        "role": "primary",
+        "displayName": "Flash Yellow",
+        "canonical": "oklch(0.885 0.175 97)",
+        "tonalRamp": [
+          "oklch(0.22 0.04 85)",
+          "oklch(0.35 0.07 90)",
+          "oklch(0.5 0.1 92)",
+          "oklch(0.65 0.13 94)",
+          "oklch(0.76 0.16 95)",
+          "oklch(0.83 0.17 95)",
+          "oklch(0.885 0.175 97)",
+          "oklch(0.95 0.09 97)"
+        ]
+      },
+      "flash-hover": {
+        "role": "primary",
+        "displayName": "Flash Yellow, hover",
+        "canonical": "oklch(0.925 0.15 97)",
+        "tonalRamp": [
+          "oklch(0.22 0.04 85)",
+          "oklch(0.35 0.07 90)",
+          "oklch(0.5 0.1 92)",
+          "oklch(0.65 0.13 94)",
+          "oklch(0.76 0.16 95)",
+          "oklch(0.83 0.17 95)",
+          "oklch(0.885 0.175 97)",
+          "oklch(0.95 0.09 97)"
+        ]
+      },
+      "flash-press": {
+        "role": "primary",
+        "displayName": "Flash Yellow, press",
+        "canonical": "oklch(0.83 0.17 95)",
+        "tonalRamp": [
+          "oklch(0.22 0.04 85)",
+          "oklch(0.35 0.07 90)",
+          "oklch(0.5 0.1 92)",
+          "oklch(0.65 0.13 94)",
+          "oklch(0.76 0.16 95)",
+          "oklch(0.83 0.17 95)",
+          "oklch(0.885 0.175 97)",
+          "oklch(0.95 0.09 97)"
+        ]
+      },
+      "flash-ink": {
+        "role": "primary",
+        "displayName": "Flash Ink",
+        "canonical": "oklch(0.22 0.04 85)",
+        "tonalRamp": [
+          "oklch(0.22 0.04 85)",
+          "oklch(0.35 0.07 90)",
+          "oklch(0.5 0.1 92)",
+          "oklch(0.65 0.13 94)",
+          "oklch(0.76 0.16 95)",
+          "oklch(0.83 0.17 95)",
+          "oklch(0.885 0.175 97)",
+          "oklch(0.95 0.09 97)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The one hero line on the landing page."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "One per room; short, ending in a full stop."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Step names and the wordmark."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "The hero subhead."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Room copy, in Mist."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Pill text and fact terms."
+      },
+      "fine": {
+        "displayName": "Fine",
+        "purpose": "Consent line and credits, in Dusk."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Commands to copy and inline code."
+      }
+    },
+    "shadows": [
+      {
+        "name": "float",
+        "value": "0 10px 30px oklch(0 0 0 / 0.35)",
+        "purpose": "The floating section nav on the landing page."
+      },
+      {
+        "name": "pop",
+        "value": "0 12px 40px oklch(0 0 0 / 0.35)",
+        "purpose": "App menus and toasts."
+      },
+      {
+        "name": "lift",
+        "value": "0 1px 4px oklch(0 0 0 / 0.3)",
+        "purpose": "The selected app tab."
+      },
+      {
+        "name": "knob",
+        "value": "0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3)",
+        "purpose": "The app's before/after handle."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Every state transition, 160 to 200ms; smooth room changes."
+      },
+      {
+        "name": "press",
+        "value": "transform: scale(0.97)",
+        "purpose": "Pill press feedback; off under reduced motion."
+      },
+      {
+        "name": "room-fade-copy",
+        "value": "opacity: clamp(0, 1 - var(--d) * 1.6, 1); transform: translate3d(var(--s) * 9vw, 0, 0)",
+        "purpose": "Copy fades and drifts as its room leaves the centre."
+      },
+      {
+        "name": "room-fade-photo",
+        "value": "opacity: clamp(0, 1 - var(--d) * 1.25, 1); transform: translate3d(var(--s) * 14vw, 0, 0)",
+        "purpose": "Photos lag behind their room (parallax)."
+      },
+      {
+        "name": "room-fade-stage",
+        "value": "opacity: clamp(0, 1 - var(--d) * 1.3, 1); transform: translate3d(var(--s) * -10vw, 0, 0)",
+        "purpose": "The 3D stage drifts against the scroll."
+      },
+      {
+        "name": "nudge",
+        "value": "2.6s var(--ease) 1.2s infinite; translateX(4px) at 25%",
+        "purpose": "The next arrow and Scroll hint on the first room only."
+      },
+      {
+        "name": "model-rotate",
+        "value": "rotation-per-second: 22deg",
+        "purpose": "The disguise turns on its own; off under reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "steps-stack",
+        "value": "1080px"
+      },
+      {
+        "name": "phone",
+        "value": "820px"
+      },
+      {
+        "name": "narrow",
+        "value": "380px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one action per room, in Flash Yellow.",
+      "html": "<button class=\"ds-pill-primary\">Get it on GitHub</button>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-pill-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 15.5px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background-color 160ms var(--ease),border-color 160ms var(--ease),transform 160ms var(--ease);background:var(--flash);color:var(--flash-ink)} .ds-pill-primary:hover{background:var(--flash-hover)} .ds-pill-primary:active{background:var(--flash-press);transform:scale(0.97)} .ds-pill-primary:focus-visible{outline:2px solid var(--flash);outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Pill",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "The second action: outlined, fills with Surface on hover.",
+      "html": "<button class=\"ds-pill-quiet\">Mac setup guide</button>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-pill-quiet{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;border:1px solid transparent;font:600 15.5px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-decoration:none;cursor:pointer;transition:background-color 160ms var(--ease),border-color 160ms var(--ease),transform 160ms var(--ease);background:transparent;color:var(--text);border-color:var(--line-strong)} .ds-pill-quiet:hover{background:var(--surface)} .ds-pill-quiet:active{transform:scale(0.97)} .ds-pill-quiet:focus-visible{outline:2px solid var(--flash);outline-offset:3px}"
+    },
+    {
+      "name": "Section Nav",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Floating pill nav; the current room is Flash Yellow.",
+      "html": "<nav class=\"ds-dots\"><a href=\"#\" aria-current=\"true\">Home</a><a href=\"#\">About</a><a href=\"#\">3D</a><a href=\"#\">How to use</a><a href=\"#\">Socials</a></nav>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-dots{display:inline-flex;gap:2px;padding:5px;border-radius:999px;background:oklch(0.19 0.013 290 / 0.94);border:1px solid var(--line);box-shadow:0 10px 30px oklch(0 0 0 / 0.35)} .ds-dots a{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;color:var(--text-2);font:500 14px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background-color 200ms var(--ease),color 200ms var(--ease)} .ds-dots a:hover{color:var(--text)} .ds-dots a[aria-current=\"true\"]{background:var(--flash);color:var(--flash-ink)} .ds-dots a:focus-visible{outline:2px solid var(--flash);outline-offset:3px}"
+    },
+    {
+      "name": "Arrow Button",
+      "kind": "button",
+      "refersTo": "arrow-button",
+      "description": "Circular previous/next control at the gutters.",
+      "html": "<button class=\"ds-arrow\" aria-label=\"Next section\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M5 12h14m0 0-5-5m5 5-5 5\"/></svg></button>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-arrow{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-strong);background:transparent;color:var(--text);cursor:pointer;transition:background-color 160ms var(--ease)} .ds-arrow:hover{background:var(--surface)} .ds-arrow:focus-visible{outline:2px solid var(--flash);outline-offset:3px} .ds-arrow:disabled{opacity:0.3}"
+    },
+    {
+      "name": "Command Field",
+      "kind": "input",
+      "refersTo": "command-field",
+      "description": "A command to copy, with a copy button that flashes yellow when done.",
+      "html": "<div class=\"ds-cmd\"><code>bash fek8.sh setup</code><button class=\"ds-copy\">Copy</button></div>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-cmd{display:flex;align-items:center;gap:6px;padding:5px 5px 5px 14px;border:1px solid var(--line);border-radius:12px;background:oklch(0.18 0.012 290 / 0.92)} .ds-cmd code{flex:1;min-width:0;white-space:nowrap;overflow-x:auto;font:13.5px/1.6 ui-monospace,'SF Mono',Menlo,monospace;color:var(--text)} .ds-copy{flex:none;height:34px;padding:0 12px;border-radius:8px;border:0;background:var(--surface-2);color:var(--text-2);font:600 13px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;cursor:pointer;transition:background-color 160ms var(--ease),color 160ms var(--ease)} .ds-copy:hover{color:var(--text);background:oklch(0.3 0.018 290)} .ds-copy:active{background:var(--flash);color:var(--flash-ink)} .ds-copy:focus-visible{outline:2px solid var(--flash);outline-offset:3px}"
+    },
+    {
+      "name": "Numbered Step",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Circled display numeral, Title step name, Mist body.",
+      "html": "<ol class=\"ds-steps\"><li><h3>Set it up, once</h3><p>Installs Python 3.11, FFmpeg and the rest. Takes 5 to 15 minutes.</p></li></ol>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-steps{list-style:none;counter-reset:s;margin:0;padding:0;color:var(--text)} .ds-steps li{counter-increment:s;position:relative;padding-left:48px} .ds-steps li::before{content:counter(s);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:700 15px/1 'Bricolage Grotesque',-apple-system,sans-serif;border:1.5px solid var(--line-strong)} .ds-steps h3{margin:4px 0 6px;font:700 21px/1.2 'Bricolage Grotesque',-apple-system,sans-serif;letter-spacing:-0.015em} .ds-steps p{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--text-2)}"
+    },
+    {
+      "name": "Facts List",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Terms and details between hairline rules.",
+      "html": "<dl class=\"ds-facts\"><div><dt>Stays on your Mac</dt><dd>It only listens on 127.0.0.1. No uploads, no public link, no analytics.</dd></div><div><dt>Free and open</dt><dd>AGPL-3.0. Every line is on GitHub.</dd></div></dl>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-facts{margin:0;border-top:1px solid var(--line);font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif} .ds-facts>div{display:grid;grid-template-columns:11rem 1fr;gap:20px;padding:16px 0;border-bottom:1px solid var(--line)} .ds-facts dt{font:600 15.5px/1.4 inherit;color:var(--text)} .ds-facts dd{margin:0;font-size:15px;line-height:1.5;color:var(--text-2)}"
+    },
+    {
+      "name": "Headline",
+      "kind": "custom",
+      "refersTo": null,
+      "description": "Room headline in Bricolage Grotesque with a Mist body line.",
+      "html": "<div class=\"ds-room\"><h2>One face.<br>Many masks.</h2><p>Add a clear photo of a face, pick a photo or video, and fek8 does the rest, frame by frame.</p></div>",
+      "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-room{background:var(--ground);padding:32px;color:var(--text)} .ds-room h2{margin:0;font:700 clamp(2.5rem,5.4vw,4.25rem)/0.98 'Bricolage Grotesque',-apple-system,sans-serif;letter-spacing:-0.035em} .ds-room p{margin:20px 0 0;max-width:32rem;font:17px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--text-2)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Camera Roll",
+    "overview": "fek8 lives in the dark, the way a photo library does at night: a near-black ground with a violet cast, off-white type, and the pictures doing the talking. One colour is allowed to shout, a flash of yellow, and it only ever marks the thing you can do next or the place you are now. The app (`ui/theme/fek8.css`) established this world; the landing page (`site/`) inherits it and adds a display face and a sideways walk.\n\nDensity is low and calm. Surfaces are tonal steps of the same violet-black rather than boxes with borders, and controls are pills. Imagery is real: public-domain mask photographs on the landing page that dissolve into the ground at their edges, and a real 3D model of the disguise mark that turns on its own. Motion is a single soft ease-out (`cubic-bezier(0.16, 1, 0.3, 1)`) used for every state change, and the landing page's rooms fade and drift by their distance from the centre of the screen.\n\nThe mark is the disguise from `ui/theme/favicon.svg`: round glasses in off-white, a false nose and a moustache in the flash yellow.",
+    "keyCharacteristics": [
+      "One dark violet-black ground (#100f15 on the landing page), with tonal surfaces at the same hue (290).",
+      "One flash yellow, for the primary action and the current state only.",
+      "Bricolage Grotesque for display, set large and tight; the Mac system face for everything you read.",
+      "Pill-shaped controls everywhere (999px).",
+      "Photographs feather into the ground; they are never framed as cards.",
+      "A real 3D model of the disguise, shown in `<model-viewer>`.",
+      "Landing page: five full-screen rooms on a horizontal snap track, each fading and drifting by `--s` and `--d`."
+    ],
+    "rules": [
+      {
+        "name": "The One Flash Rule",
+        "body": "Flash Yellow marks the action to take or the state you are in, and nothing else: no yellow headings, no yellow backgrounds for sections, no yellow decoration. The only standing exception is the logo's nose and moustache.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same Hue Rule",
+        "body": "Every neutral is the violet hue 290 at a different lightness or alpha. New surfaces step lightness on that hue; they do not introduce grey or blue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Bricolage Grotesque is for headings and numerals only; anything longer than a line is the system face.",
+        "section": "typography"
+      },
+      {
+        "name": "The One Idea Per Room Rule",
+        "body": "Each room carries one headline and one idea. New content earns a new room, not a longer one.",
+        "section": "layout"
+      },
+      {
+        "name": "The Fall-off Rule",
+        "body": "Things recede by fading into the ground: scrims, feathered photos and the room fade. Shadows are kept for the few things that float.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pill Rule",
+        "body": "If you can press it, it is a pill or a circle.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** keep every neutral on hue 290 and step surfaces by lightness (Surface, then Raised Surface).",
+      "**Do** put Flash Ink on Flash Yellow, every time.",
+      "**Do** make every pressable thing a pill (999px) or a circle, with the 2px Flash Yellow focus outline.",
+      "**Do** feather atmospheric photographs into the ground with intersected radial and linear masks, and keep a provenance file beside every shipped image.",
+      "**Do** drive any new landing-page room from `--s` and `--d` so it fades and drifts with the others, and keep the fade when motion is reduced.",
+      "**Do** use the one ease, `cubic-bezier(0.16, 1, 0.3, 1)`, for state changes (160 to 200ms).",
+      "**Do** keep the consent line on every surface: \"Only use faces of people who said yes.\""
+    ],
+    "donts": [
+      "**Don't** use Flash Yellow for headings, section backgrounds, illustrations or decoration; it is the action and the current state only.",
+      "**Don't** frame atmospheric photographs as cards, with borders, corners or drop shadows. (Working media in the app, the user's own photos and videos, do sit in 12px-rounded previews.)",
+      "**Don't** set body text or labels in Bricolage Grotesque, or set the display face below the Title size.",
+      "**Don't** put white text on yellow, or introduce a second accent colour.",
+      "**Don't** stand in a flat image or a video for the 3D disguise; it is the real model in `<model-viewer>`."
+    ]
+  }
+}
