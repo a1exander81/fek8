@@ -54,6 +54,18 @@
         if (el.getAttribute("aria-label") !== name) el.setAttribute("aria-label", name);
       });
     }
+    // on narrow screens the tabs that don't fit move into a menu whose button is an unlabelled icon
+    document.querySelectorAll(".tabs .overflow-menu > button").forEach((el) => {
+      if (el.getAttribute("aria-label") !== "More tabs") el.setAttribute("aria-label", "More tabs");
+    });
+    // Gradio names each radio button on its own, so a set of options isn't one group: arrow keys do nothing
+    // and every option is a separate Tab stop. One name per block makes it a real radio group.
+    document.querySelectorAll(".block[id]").forEach((block) => {
+      const name = `fs-radio-${block.id}`;
+      block.querySelectorAll('input[type="radio"]').forEach((el) => { if (el.name !== name) el.name = name; });
+    });
+    // empty picture boxes carry aria-label="Empty value" on a plain div, which has no role to name
+    document.querySelectorAll(".unpadded_box[aria-label]:not([role])").forEach((el) => el.removeAttribute("aria-label"));
     // one main landmark around the tabs
     const app = document.querySelector(".gradio-container main, .gradio-container .main");
     if (app && !app.getAttribute("role") && app.tagName !== "MAIN") app.setAttribute("role", "main");

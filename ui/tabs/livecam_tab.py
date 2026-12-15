@@ -9,6 +9,18 @@ camera_frame = None
 # the preview needs no more than the camera's own frame rate
 PREVIEW_INTERVAL = 1 / 30
 
+# The Live Cam has its own quality, separate from Photos & Video: Pro and Ultra take seconds a frame,
+# which freezes a live picture. Fair costs about twice Fast per frame (M4 benchmark in swap_tab.py).
+LIVE_QUALITY = {
+    'Fast': dict(model='InSwapper 128', upscale=128),
+    'Fair': dict(model='InSwapper 128', upscale=256),
+}
+LIVE_BLEND = 0.65
+LIVE_NOTE = ('<div class="fs-preset-note"><p><strong>Fast</strong> keeps the picture smoothest. '
+             '<strong>Fair</strong> is sharper but updates about half as often.</p>'
+             '<p class="fs-preset-time">Pro and Ultra on Photos &amp; Video are too slow for a live picture, '
+             'so they don\'t apply here.</p></div>')
+
 def livecam_tab():
     # Same layout as Photos & Video: the camera picture is the stage, the controls sit in one panel beside it.
     with gr.Tab("Live Cam", elem_id="fs-tab-cam"):
@@ -25,6 +37,8 @@ def livecam_tab():
 
                 with gr.Group(elem_classes=["fs-section"]):
                     gr.Markdown("## Camera", elem_classes=["fs-heading"])
+                    cam_quality = gr.Radio(list(LIVE_QUALITY), value='Fast', label="Quality", elem_id="fs-cam-preset")
+                    gr.HTML(LIVE_NOTE)
                     camera_num = gr.Slider(0, 8, value=0, label="Camera", info="0 is usually the built-in camera", step=1.0, interactive=True)
                     dd_reso = gr.Dropdown(choices=["640x480","1280x720", "1920x1080"], value="1280x720", label="Virtual camera size", interactive=True)
                     cb_obs = gr.Checkbox(label="Send to OBS Virtual Camera", interactive=True)
@@ -37,18 +51,20 @@ def livecam_tab():
                         bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
                 gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
 
-    start_event = bt_start.click(fn=start_cam,  inputs=[ui.globals.ui_selected_swap_model, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso, ui.globals.ui_selected_enhancer, ui.globals.ui_blend_ratio, ui.globals.ui_upscale],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden')
+    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden')
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
-def start_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso, enhancer, blend_ratio, upscale):
+def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, cam, reso):
     from fek8.virtualcam import start_virtual_cam
     from fek8.utilities import convert_to_gradio
 
-    fek8.globals.selected_enhancer = enhancer
-    fek8.globals.blend_ratio = blend_ratio
-    fek8.globals.subsample_size = int(upscale[:3])
-    start_virtual_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
+    live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
+    # no enhancer live: every one of them costs over a second a frame
+    fek8.globals.selected_enhancer = 'None'
+    fek8.globals.blend_ratio = LIVE_BLEND
+    fek8.globals.subsample_size = live['upscale']
+    start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
     yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
     last = None
     last_yield = time.monotonic()

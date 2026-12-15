@@ -239,6 +239,16 @@
         "name": "knob",
         "value": "0 4px 16px oklch(0 0 0 / 0.35), 0 1px 3px oklch(0 0 0 / 0.3)",
         "purpose": "The app's before/after handle."
+      },
+      {
+        "name": "edge",
+        "value": "0 0 0 1px oklch(0 0 0 / 0.18)",
+        "purpose": "A dark hairline that keeps the before/after divider line visible on light pictures."
+      },
+      {
+        "name": "thumb",
+        "value": "0 1px 3px oklch(0 0 0 / 0.4)",
+        "purpose": "The small thumb on the before/after range."
       }
     ],
     "motion": [
