@@ -1,0 +1,6 @@
+{
+  "asset": "disguise.glb",
+  "origin": "Generated with Higgsfield, meshy_v7_image_to_3d (job 70032524-c38f-4da6-8cdc-ab070e6ba7f7), from a GPT Image render of fek8's disguise mark: round white glasses, a yellow false nose and a yellow moustache.",
+  "settings": { "target_polycount": 20000, "should_texture": true, "enable_pbr": false },
+  "post": "Texture downscaled from 2048 to 1024 px; the file was repacked (1.8 MB to 0.67 MB)."
+}

@@ -1,0 +1,138 @@
+// fek8 landing page: a sideways walk through five rooms.
+// The track is a native horizontal scroll-snap container, so touch swipes and trackpads just work.
+// This script adds: wheel and keys turn whole pages, the nav follows along, and each room fades by its distance from centre.
+(() => {
+  const track = document.getElementById('track');
+  const panels = [...track.querySelectorAll('.panel')];
+  const navLinks = [...document.querySelectorAll('.dots a')];
+  const progress = document.getElementById('progress');
+  const prev = document.querySelector('.arrow-prev');
+  const next = document.querySelector('.arrow-next');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let index = 0;
+
+  const width = () => track.clientWidth || 1;
+  const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+  function goTo(i, instant) {
+    i = clamp(i, 0, panels.length - 1);
+    track.scrollTo({ left: i * width(), behavior: instant || reduce.matches ? 'auto' : 'smooth' });
+  }
+
+  // ---- position: fades, nav state, progress
+  let ticking = false;
+  function paint() {
+    ticking = false;
+    const x = track.scrollLeft, w = width();
+    panels.forEach((p, i) => {
+      const s = clamp((i * w - x) / w, -1, 1);
+      p.style.setProperty('--s', s.toFixed(4));
+      p.style.setProperty('--d', Math.abs(s).toFixed(4));
+    });
+    const max = (panels.length - 1) * w;
+    progress.style.width = (max > 0 ? (x / max) * 100 : 0) + '%';
+    const now = clamp(Math.round(x / w), 0, panels.length - 1);
+    if (now !== index) setActive(now);
+  }
+  function setActive(i) {
+    index = i;
+    document.body.dataset.room = i;
+    if (i > 0) loadViewer();
+    navLinks.forEach((a, n) => a.setAttribute('aria-current', n === i ? 'true' : 'false'));
+    prev.disabled = i === 0;
+    next.disabled = i === panels.length - 1;
+    const id = panels[i].id;
+    if (location.hash !== '#' + id) history.replaceState(null, '', i === 0 ? location.pathname : '#' + id);
+  }
+  track.addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } }, { passive: true });
+  addEventListener('resize', () => { goTo(index, true); paint(); });
+
+  // ---- vertical wheel turns one page at a time (a trackpad's sideways swipe stays native)
+  let wheelLock = false, wheelTimer = 0, lockedAt = 0, acc = 0;
+  track.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    // a room taller than the screen scrolls itself first (phones and short windows)
+    const room = panels[index];
+    const canScroll = room.scrollHeight > room.clientHeight + 1;
+    if (canScroll) {
+      const atTop = room.scrollTop <= 0, atEnd = room.scrollTop + room.clientHeight >= room.scrollHeight - 1;
+      if ((e.deltaY > 0 && !atEnd) || (e.deltaY < 0 && !atTop)) return;
+    }
+    e.preventDefault();
+    clearTimeout(wheelTimer);
+    wheelTimer = setTimeout(() => { if (performance.now() - lockedAt > 450) { wheelLock = false; acc = 0; } }, 160);
+    if (wheelLock) return;
+    acc += e.deltaY;
+    if (Math.abs(acc) < 24) return;
+    wheelLock = true; lockedAt = performance.now();
+    goTo(index + Math.sign(acc));
+    acc = 0;
+  }, { passive: false });
+
+  // ---- keys
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const t = e.target;
+    if (t.closest && t.closest('input, textarea, select, [contenteditable], model-viewer')) return;
+    const map = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 };
+    if (e.key in map) { e.preventDefault(); goTo(index + map[e.key]); }
+    else if (e.key === ' ' && !(t.closest && t.closest('button, a'))) { e.preventDefault(); goTo(index + (e.shiftKey ? -1 : 1)); }
+    else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); goTo(panels.length - 1); }
+  });
+
+  // ---- nav, arrows, "Scroll", "Back to start"
+  document.addEventListener('click', (e) => {
+    const go = e.target.closest('[data-go]');
+    const step = e.target.closest('[data-step]');
+    if (go) { e.preventDefault(); goTo(+go.dataset.go); }
+    else if (step) { goTo(index + +step.dataset.step); }
+  });
+
+  // ---- the 3D disguise: a real model in <model-viewer>, loaded once the visitor heads past Home
+  const model = document.getElementById('disguise3d');
+  let viewerLoaded = false;
+  function loadViewer() {
+    if (viewerLoaded || !model) return;
+    viewerLoaded = true;
+    const s = document.createElement('script');
+    s.type = 'module'; s.src = 'assets/vendor/model-viewer.min.js';
+    document.head.appendChild(s);
+  }
+  if (model) {
+    // with a mouse you can drag it round; on touch, a swipe still moves between rooms
+    const fine = matchMedia('(hover: hover) and (pointer: fine)');
+    const setControls = () => model.toggleAttribute('camera-controls', fine.matches);
+    const setRotate = () => model.toggleAttribute('auto-rotate', !reduce.matches);
+    setControls(); setRotate();
+    fine.addEventListener('change', setControls);
+    reduce.addEventListener('change', setRotate);
+    // or once the page has settled, so it's ready before they get there
+    setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(loadViewer) : loadViewer()), 2500);
+  }
+
+  // ---- copy buttons
+  document.querySelectorAll('.copy-btn').forEach((btn) => {
+    btn.setAttribute('aria-label', 'Copy command');
+    btn.addEventListener('click', async () => {
+      const text = btn.previousElementSibling.textContent;
+      try { await navigator.clipboard.writeText(text); } catch { return; }
+      btn.textContent = 'Copied'; btn.classList.add('is-done');
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('is-done'); }, 1600);
+    });
+  });
+
+  // ---- a long command fades at its cut edge until it's scrolled to the end
+  document.querySelectorAll('.cmd code').forEach((code) => {
+    const check = () => code.classList.toggle('is-clipped', code.scrollLeft + code.clientWidth < code.scrollWidth - 2);
+    code.addEventListener('scroll', check, { passive: true });
+    addEventListener('resize', check);
+    check();
+  });
+
+  // ---- start where the link points
+  const start = panels.findIndex((p) => '#' + p.id === location.hash);
+  setActive(Math.max(0, start));
+  requestAnimationFrame(() => { if (start > 0) goTo(start, true); paint(); });
+})();

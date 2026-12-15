@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>fek8 · fake it, privately, on your Mac</title>
+  <meta name="description" content="fek8 puts one person's face onto another in photos, videos and your live webcam. Free, open source, and it runs on your Mac.">
+  <meta name="theme-color" content="#100f15">
+  <meta property="og:title" content="fek8 · fake it">
+  <meta property="og:description" content="Put one face onto another in photos, videos and your webcam. Privately, on your Mac.">
+  <meta property="og:image" content="assets/img/disguise-3d.jpg">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#how">Skip to the setup steps</a>
+
+  <header class="bar">
+    <a class="brand" href="#home" data-go="0" aria-label="fek8, back to start">
+      <svg viewBox="170 169 860 860" aria-hidden="true"><path class="m1" d="M600 248C672 248 708 284 708 326C708 362 682 378 668 404C650 440 640 482 632 522L600 566L568 522C560 482 550 440 532 404C518 378 492 362 492 326C492 284 528 248 600 248Z"/><circle class="m2" cx="396" cy="582" r="155"/><circle class="m2" cx="804" cy="582" r="155"/><path class="m1" d="M600 796C566 774 522 768 482 784C432 804 398 852 346 852C326 852 314 836 310 814C300 852 308 888 344 916C392 954 500 960 600 902C700 960 808 954 856 916C892 888 900 852 890 814C886 836 874 852 854 852C802 852 768 804 718 784C678 768 634 774 600 796Z"/></svg>
+      <span>fek8</span>
+    </a>
+    <a class="pill pill-quiet bar-cta" href="https://github.com/a1exander81/fek8">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.6-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+      GitHub
+    </a>
+  </header>
+
+  <main class="track" id="track" tabindex="-1">
+
+    <!-- 1 · Home -->
+    <section class="panel panel-home" id="home" aria-labelledby="home-title">
+      <figure class="photo photo-home" aria-hidden="true">
+        <img src="assets/img/mask-white.webp" alt="" width="1024" height="666" fetchpriority="high">
+      </figure>
+      <div class="copy">
+        <h1 id="home-title" class="display">Fake&nbsp;it.</h1>
+        <p class="lede">fek8 puts one person's face onto another in photos, videos and your live webcam. Free, and it runs on your Mac.</p>
+        <div class="actions">
+          <a class="pill pill-primary" href="https://github.com/a1exander81/fek8">Get it on GitHub</a>
+          <a class="pill pill-quiet" href="https://github.com/a1exander81/fek8/blob/main/docs/run-on-mac.md">Mac setup guide</a>
+        </div>
+        <p class="fine">Only use faces of people who said yes.</p>
+      </div>
+    </section>
+
+    <!-- 2 · About -->
+    <section class="panel panel-about" id="about" aria-labelledby="about-title">
+      <figure class="photo photo-about" aria-hidden="true">
+        <img src="assets/img/mask-wall.webp" alt="" width="1024" height="678" loading="lazy">
+      </figure>
+      <div class="copy">
+        <h2 id="about-title" class="title">One face.<br>Many masks.</h2>
+        <p class="body">Add a clear photo of a face, pick a photo or video, and fek8 does the rest, frame by frame. A before/after divider lets you check every result.</p>
+        <dl class="facts">
+          <div><dt>Stays on your Mac</dt><dd>It only listens on 127.0.0.1. No uploads, no public link, no analytics.</dd></div>
+          <div><dt>Photos, video, webcam</dt><dd>Change a picture, a whole clip, or your live camera. Keep reusable face sets.</dd></div>
+          <div><dt>Free and open</dt><dd>AGPL-3.0. Every line is on GitHub.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <!-- 3 · 3D -->
+    <section class="panel panel-3d" id="disguise" aria-labelledby="disguise-title">
+      <div class="stage">
+        <model-viewer id="disguise3d" src="assets/3d/disguise.glb" poster="assets/img/disguise-poster.webp" loading="lazy" reveal="auto"
+          alt="The fek8 disguise in 3D: white round glasses with a yellow false nose and a yellow moustache, slowly turning."
+          auto-rotate auto-rotate-delay="0" rotation-per-second="22deg" interaction-prompt="none" disable-zoom disable-pan
+          camera-orbit="0deg 80deg auto" field-of-view="21deg" shadow-intensity="0.7" shadow-softness="1" exposure="1.05" environment-image="neutral"></model-viewer>
+      </div>
+      <div class="copy copy-center">
+        <h2 id="disguise-title" class="title">The oldest trick, rebuilt.</h2>
+        <p class="body" id="disguise-note">Glasses, a false nose and a moustache: fek8's mark, as a real 3D model. <span class="drag-note">Drag it to turn it.</span></p>
+      </div>
+    </section>
+
+    <!-- 4 · How to use -->
+    <section class="panel panel-how" id="how" aria-labelledby="how-title">
+      <figure class="photo photo-how" aria-hidden="true">
+        <img src="assets/img/mask-gold.webp" alt="" width="1024" height="683" loading="lazy">
+      </figure>
+      <div class="copy copy-wide">
+        <h2 id="how-title" class="title">Four steps.</h2>
+        <ol class="steps">
+          <li>
+            <h3>Get it</h3>
+            <p>Open Terminal and download fek8. You need <a href="https://brew.sh">Homebrew</a> first; the guide shows how.</p>
+            <div class="cmd"><code>cd ~ &amp;&amp; git clone https://github.com/a1exander81/fek8.git &amp;&amp; cd fek8</code><button class="copy-btn" type="button">Copy</button></div>
+          </li>
+          <li>
+            <h3>Set it up, once</h3>
+            <p>Installs Python 3.11, FFmpeg and the rest. Takes 5 to 15 minutes.</p>
+            <div class="cmd"><code>bash fek8.sh setup</code><button class="copy-btn" type="button">Copy</button></div>
+          </li>
+          <li>
+            <h3>Start it</h3>
+            <p>The first start downloads the models (about 5&nbsp;GB). Then fek8 opens at 127.0.0.1:7880.</p>
+            <div class="cmd"><code>bash fek8.sh</code><button class="copy-btn" type="button">Copy</button></div>
+          </li>
+          <li>
+            <h3>Fake it</h3>
+            <p>Add a face, add a photo or video, and click <strong>Start swap</strong>. Results land in the <code class="inline">output</code> folder. Get permission from everyone whose face you use.</p>
+          </li>
+        </ol>
+        <a class="more" href="https://github.com/a1exander81/fek8/blob/main/docs/run-on-mac.md">New to Terminal? Read the full Mac guide <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></a>
+      </div>
+    </section>
+
+    <!-- 5 · Socials -->
+    <section class="panel panel-social" id="socials" aria-labelledby="social-title">
+      <div class="copy copy-center">
+        <h2 id="social-title" class="title">Follow along.</h2>
+        <ul class="socials">
+          <li><svg viewBox="0 0 24 24" role="img" aria-label="X"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg><span>X</span></li>
+          <li><svg viewBox="0 0 24 24" role="img" aria-label="Telegram"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><span>Telegram</span></li>
+          <li><svg viewBox="0 0 24 24" role="img" aria-label="GitHub"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.6-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg><span>GitHub</span></li>
+        </ul>
+        <p class="body consent"><strong>Use it responsibly.</strong> Only use faces of people who said yes. Don't use results to deceive, impersonate, harass or embarrass anyone. You're responsible for what you make and share.</p>
+        <button class="pill pill-quiet" type="button" data-go="0">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 5-5m-5 5 5 5"/></svg>
+          Back to start
+        </button>
+        <p class="credits">AGPL-3.0 · Mask photos from rawpixel, public domain (CC0) · Logos from Simple Icons (CC0)</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="dots" aria-label="Sections">
+    <a href="#home" data-go="0" aria-current="true">Home</a>
+    <a href="#about" data-go="1">About</a>
+    <a href="#disguise" data-go="2">3D</a>
+    <a href="#how" data-go="3">How&nbsp;to&nbsp;use</a>
+    <a href="#socials" data-go="4">Socials</a>
+  </nav>
+  <div class="progress" aria-hidden="true"><span id="progress"></span></div>
+  <p class="hint" aria-hidden="true"><span class="hint-scroll">Scroll</span><span class="hint-swipe">Swipe</span><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></p>
+  <button class="arrow arrow-prev" type="button" data-step="-1" aria-label="Previous section"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m0 0 5-5m-5 5 5 5"/></svg></button>
+  <button class="arrow arrow-next" type="button" data-step="1" aria-label="Next section"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></button>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
