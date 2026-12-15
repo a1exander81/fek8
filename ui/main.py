@@ -30,8 +30,11 @@ def prepare_environment():
 # fek8's look: ui/theme/fek8.css and ui/theme/fek8.js (dark mode plus the before/after divider)
 THEME_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "theme")
 FORCE_DARK = "() => { document.body.classList.add('dark'); }"
-BRAND_MARK = ('<svg viewBox="0 0 28 28" aria-hidden="true">'
-              '<circle cx="14" cy="8.75" r="5.75" class="m1"/><circle cx="14" cy="19" r="6.75" class="m2"/></svg>')
+# the disguise: glasses, false nose and moustache — "fake it"
+BRAND_MARK = ('<svg viewBox="170 169 860 860" aria-hidden="true">'
+              '<path class="m1" d="M600 248C672 248 708 284 708 326C708 362 682 378 668 404C650 440 640 482 632 522L600 566L568 522C560 482 550 440 532 404C518 378 492 362 492 326C492 284 528 248 600 248Z"/>'
+              '<circle class="m2" cx="396" cy="582" r="155"/><circle class="m2" cx="804" cy="582" r="155"/>'
+              '<path class="m1" d="M600 796C566 774 522 768 482 784C432 804 398 852 346 852C326 852 314 836 310 814C300 852 308 888 344 916C392 954 500 960 600 902C700 960 808 954 856 916C892 888 900 852 890 814C886 836 874 852 854 852C802 852 768 804 718 784C678 768 634 774 600 796Z"/></svg>')
 
 
 def theme_file(name, fallback=""):

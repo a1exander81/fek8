@@ -153,7 +153,7 @@ footer { display: none !important; }
 .fs-brand { display: flex; align-items: center; gap: 10px; color: var(--fs-text); font-size: 17px; font-weight: 650; letter-spacing: -0.01em; }
 .fs-brand svg { width: 28px; height: 28px; }
 .fs-brand .m1 { fill: var(--fs-flash); }
-.fs-brand .m2 { fill: none; stroke: var(--fs-text); stroke-width: 2; }
+.fs-brand .m2 { fill: none; stroke: var(--fs-text); stroke-width: 100; }
 .fs-local {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 999px;
   background: var(--fs-surface); border: 1px solid var(--fs-line); color: var(--fs-text-2); font-size: 13px; font-weight: 500;
