@@ -1,3 +1,4 @@
+import time
 import gradio as gr
 import fek8.globals
 import ui.globals
@@ -5,34 +6,38 @@ import ui.globals
 
 camera_frame = None
 
+# the preview needs no more than the camera's own frame rate
+PREVIEW_INTERVAL = 1 / 30
+
 def livecam_tab():
-    with gr.Tab("Live Cam"):
-        with gr.Row(variant='panel'):
-            gr.Markdown("""
-                        This feature will allow you to use your physical webcam and apply the selected faces to the stream. 
-                        You can also forward the stream to a virtual camera, which can be used in video calls or streaming software.<br />
-                        Supported are: v4l2loopback (linux), OBS Virtual Camera (macOS/Windows) and unitycapture (Windows).<br />
-                        **Please note:** to change the face or any other settings you need to stop and restart a running live cam.
-            """)
+    # Same layout as Photos & Video: the camera picture is the stage, the controls sit in one panel beside it.
+    with gr.Tab("Live Cam", elem_id="fs-tab-cam"):
+        with gr.Row(elem_classes=["fs-workspace"], equal_height=False):
+            with gr.Column(scale=3, elem_classes=["fs-stage"], min_width=480):
+                fake_cam_image = gr.Image(label='Live preview', show_label=False, interactive=False, format="jpeg", height=620, elem_id="fs-cam-preview")
 
-        with gr.Row(variant='panel'):
-            with gr.Column():
-                bt_start = gr.Button("▶ Start", variant='primary')
-                gr.HTML(ui.globals.CONSENT_NOTICE)
-            with gr.Column():
-                bt_stop = gr.Button("⏹ Stop", variant='secondary', interactive=False)
-            with gr.Column():
-                camera_num = gr.Slider(0, 8, value=0, label="Camera Number", step=1.0, interactive=True)
-                cb_obs = gr.Checkbox(label="Forward stream to virtual camera", interactive=True)
-            with gr.Column():
-                dd_reso = gr.Dropdown(choices=["640x480","1280x720", "1920x1080"], value="1280x720", label="Fake Camera Resolution", interactive=True)
-                cb_xseg = gr.Checkbox(label="Use DFL Xseg masking", interactive=True, value=True)
-                cb_mouthrestore = gr.Checkbox(label="Restore original mouth area", interactive=True, value=False)
+            with gr.Column(scale=2, elem_classes=["fs-panel"], min_width=380):
+                with gr.Group(elem_classes=["fs-section"]):
+                    gr.Markdown("## Live Cam", elem_classes=["fs-heading"])
+                    gr.HTML('<p class="fs-note">Swaps the face from <strong>Your face</strong> (on Photos &amp; Video) into your webcam picture as it happens. '
+                            'To use it in a video call, turn on the virtual camera below and pick <strong>OBS Virtual Camera</strong> in the call app. '
+                            'Stop and start again after changing the face or a setting.</p>')
 
-        with gr.Row():
-            fake_cam_image = gr.Image(label='Fake Camera Output', interactive=False, format="jpeg")
+                with gr.Group(elem_classes=["fs-section"]):
+                    gr.Markdown("## Camera", elem_classes=["fs-heading"])
+                    camera_num = gr.Slider(0, 8, value=0, label="Camera", info="0 is usually the built-in camera", step=1.0, interactive=True)
+                    dd_reso = gr.Dropdown(choices=["640x480","1280x720", "1920x1080"], value="1280x720", label="Virtual camera size", interactive=True)
+                    cb_obs = gr.Checkbox(label="Send to OBS Virtual Camera", interactive=True)
+                    cb_xseg = gr.Checkbox(label="Keep hair and hands in front of the face", info="Uses the XSeg mask, a little slower", interactive=True, value=True)
+                    cb_mouthrestore = gr.Checkbox(label="Keep the original mouth", interactive=True, value=False)
 
-    start_event = bt_start.click(fn=start_cam,  inputs=[ui.globals.ui_selected_swap_model, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso, ui.globals.ui_selected_enhancer, ui.globals.ui_blend_ratio, ui.globals.ui_upscale],outputs=[bt_start, bt_stop,fake_cam_image])
+                with gr.Column(elem_classes=["fs-action"]):
+                    bt_start = gr.Button("Start camera", variant='primary', elem_classes=["fs-start"])
+                    with gr.Row(elem_classes=["fs-tools"]):
+                        bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
+                gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
+
+    start_event = bt_start.click(fn=start_cam,  inputs=[ui.globals.ui_selected_swap_model, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso, ui.globals.ui_selected_enhancer, ui.globals.ui_blend_ratio, ui.globals.ui_upscale],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden')
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
@@ -44,15 +49,24 @@ def start_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso, 
     fek8.globals.blend_ratio = blend_ratio
     fek8.globals.subsample_size = int(upscale[:3])
     start_virtual_cam(swap_model, stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
+    yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
+    last = None
+    last_yield = time.monotonic()
     while True:
-        yield gr.Button(interactive=False), gr.Button(interactive=True), convert_to_gradio(ui.globals.ui_camera_frame)
-        
+        frame = ui.globals.ui_camera_frame
+        # only send a picture when the camera has produced a new one
+        if frame is not None and frame is not last:
+            last = frame
+            last_yield = time.monotonic()
+            yield gr.skip(), gr.skip(), convert_to_gradio(frame)
+        elif time.monotonic() - last_yield > 0.25:
+            # no new picture: still yield now and then, so Stop can end this loop even if the camera went quiet
+            last_yield = time.monotonic()
+            yield gr.skip(), gr.skip(), gr.skip()
+        time.sleep(PREVIEW_INTERVAL)
+
 
 def stop_swap():
     from fek8.virtualcam import stop_virtual_cam
     stop_virtual_cam()
     return gr.Button(interactive=True), gr.Button(interactive=False)
-    
-
-
-

@@ -20,3 +20,6 @@ ui_selected_swap_model = None
 
 
 
+
+# (function, outputs) pairs each tab registers; ui/main.py runs them when a page opens
+ui_load_hooks = []

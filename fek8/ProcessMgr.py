@@ -77,6 +77,8 @@ class ProcessMgr():
 
     output_to_file = None
     output_to_cam = None
+    # set when the video encoder fails mid-run; the run then winds down instead of waiting forever
+    write_error = None
 
 
     plugins =  { 
@@ -221,7 +223,7 @@ class ProcessMgr():
         if frame_start > 0:
             cap.set(cv2.CAP_PROP_POS_FRAMES,frame_start)
 
-        while True and fek8.globals.processing:
+        while fek8.globals.processing and self.write_error is None:
             ret, frame = cap.read()
             if not ret:
                 break
@@ -263,10 +265,16 @@ class ProcessMgr():
             process, frame = self.processed_queue[nextindex % self.num_threads].get()
             nextindex += 1
             if frame is not None:
-                if self.output_to_file:
-                    self.videowriter.write_frame(frame)
-                if self.output_to_cam:
-                    self.streamwriter.WriteToStream(frame)
+                # after a write error keep taking frames (so the swap threads never block on a full queue) but drop them
+                if self.write_error is None:
+                    try:
+                        if self.output_to_file:
+                            self.videowriter.write_frame(frame)
+                        if self.output_to_cam:
+                            self.streamwriter.WriteToStream(frame)
+                    except Exception as e:
+                        print(f'Writing the video failed: {e}')
+                        self.write_error = e
                 del frame
             elif process == False:
                 num_producers -= 1
@@ -298,6 +306,7 @@ class ProcessMgr():
 
         self.total_frames = frame_count
         self.num_threads = threads
+        self.write_error = None
 
         self.processing_threads = self.num_threads
         self.frames_queue = []
@@ -336,7 +345,11 @@ class ProcessMgr():
         writethread.join()
         cap.release()
         if self.output_to_file:
-            self.videowriter.close()
+            try:
+                self.videowriter.close()
+            except Exception as e:
+                if self.write_error is None:
+                    self.write_error = e
         if self.output_to_cam:
             self.streamwriter.Close()
 
@@ -354,8 +367,8 @@ class ProcessMgr():
             'execution_threads': self.num_threads
         })
         progress.update(1)
-        if self.progress_gradio is not None:
-            self.progress_gradio((progress.n, self.total_frames), desc='Processing', total=self.total_frames, unit='frames')
+        rate = progress.format_dict.get('rate')
+        fek8.globals.progress_state.update(done=progress.n, total=self.total_frames, rate=rate)
 
 
 

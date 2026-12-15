@@ -167,6 +167,22 @@ def set_display_ui(function):
     call_display_ui = function
 
 
+def set_progress(stage: str, **values) -> None:
+    """Tell the app's progress bar what is happening now. A new stage restarts the frame count."""
+    import time as _time
+    fek8.globals.progress_state.update(stage=stage, done=0, total=0, rate=None, stage_started=_time.time())
+    fek8.globals.progress_state.update(values)
+
+
+def record_failure(filename: str, problem: str) -> None:
+    """Remember a file that did not come out right, so the app doesn't report it as done."""
+    fek8.globals.progress_state.setdefault('failed', []).append((os.path.basename(filename), problem))
+
+
+def has_output(path: str) -> bool:
+    return os.path.isfile(path) and os.path.getsize(path) > 0
+
+
 def update_status(message: str) -> None:
     global call_display_ui
 
@@ -294,11 +310,16 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
         update_status('Processing image(s)')
         origimages = []
         fakeimages = []
+        set_progress('Swapping photos', unit='photos', file='', file_index=0, file_count=0)
         for f in imagefiles:
             origimages.append(f.filename)
             fakeimages.append(f.finalname)
 
         process_mgr.run_batch(origimages, fakeimages, fek8.globals.execution_threads)
+        if fek8.globals.processing:
+            for f in imagefiles:
+                if not has_output(f.finalname):
+                    record_failure(f.filename, 'not saved')
         origimages.clear()
         fakeimages.clear()
 
@@ -312,6 +333,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                 v.endframe = get_video_frame_total(v.filename)
 
             is_streaming_only = output_method == "Virtual Camera"
+            set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
             if is_streaming_only == False:
                 update_status(f'Creating {os.path.basename(v.finalname)} with {fps} FPS...')
 
@@ -319,12 +341,19 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
             if is_streaming_only == False and fek8.globals.keep_frames or not use_new_method:
                 util.create_temp(v.filename)
                 update_status('Extracting frames...')
-                ffmpeg.extract_frames(v.filename,v.startframe,v.endframe, fps)
+                set_progress('Extracting frames from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
+                extracted = ffmpeg.extract_frames(v.filename,v.startframe,v.endframe, fps)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
                     return
 
                 temp_frame_paths = util.get_temp_frame_paths(v.filename)
+                if not extracted or not temp_frame_paths:
+                    record_failure(v.filename, 'the frames could not be read')
+                    if temp_frame_paths and not fek8.globals.keep_frames:
+                        util.delete_temp_frames(temp_frame_paths[0])
+                    continue
+                set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                 process_mgr.run_batch(temp_frame_paths, temp_frame_paths, fek8.globals.execution_threads)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
@@ -336,17 +365,33 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     print("Resorting frames to create video")
                     util.sort_rename_frames(extract_path)                                    
                 
-                ffmpeg.create_video(v.filename, v.finalname, fps)
+                set_progress('Making the video from', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
+                made = ffmpeg.create_video(v.filename, v.finalname, fps)
                 if not fek8.globals.keep_frames:
                     util.delete_temp_frames(temp_frame_paths[0])
+                if not made:
+                    # FFmpeg failed: whatever it left behind is unusable, so drop it and move on to the next file
+                    record_failure(v.filename, 'the video could not be made')
+                    if os.path.isfile(v.finalname):
+                        os.remove(v.finalname)
+                    continue
             else:
                 if util.has_extension(v.filename, ['gif']):
                     skip_audio = True
                 else:
                     skip_audio = fek8.globals.skip_audio
                 process_mgr.run_batch_inmem(output_method, v.filename, v.finalname, v.startframe, v.endframe, fps,fek8.globals.execution_threads)
+                if process_mgr.write_error is not None:
+                    # the encoder failed: what was written is unusable, so drop it and move on to the next file
+                    record_failure(v.filename, 'the video could not be written')
+                    if os.path.isfile(v.finalname):
+                        os.remove(v.finalname)
+                    continue
                 
             if not fek8.globals.processing:
+                # a stopped swap leaves a half-written video; don't leave it in the output folder
+                if os.path.isfile(v.finalname):
+                    os.remove(v.finalname)
                 end_processing('Processing stopped!')
                 return
             
@@ -359,23 +404,39 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                     pathlib.Path(os.path.dirname(destination)).mkdir(parents=True, exist_ok=True)
 
                     update_status('Creating final GIF')
+                    set_progress('Making the GIF for', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
                     ffmpeg.create_gif_from_video(video_file_name, destination)
-                    if os.path.isfile(destination):
+                    if has_output(destination):
                         os.remove(video_file_name)
+                    else:
+                        # keep the swapped clip rather than lose it: saved, but as a video
+                        if os.path.isfile(destination):
+                            os.remove(destination)
+                        destination = util.replace_template(video_file_name, index=index)
+                        shutil.move(video_file_name, destination)
+                        record_failure(v.filename, 'saved as a video, not a GIF')
                 else:
                     skip_audio = fek8.globals.skip_audio
                     destination = util.replace_template(video_file_name, index=index)
                     pathlib.Path(os.path.dirname(destination)).mkdir(parents=True, exist_ok=True)
 
                     if not skip_audio:
-                        ffmpeg.restore_audio(video_file_name, v.filename, v.startframe, v.endframe, destination)
-                        if os.path.isfile(destination):
+                        set_progress('Adding the sound back to', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
+                        if ffmpeg.restore_audio(video_file_name, v.filename, v.startframe, v.endframe, destination) and has_output(destination):
                             os.remove(video_file_name)
+                        else:
+                            # keep the swapped video rather than lose it: saved, but silent
+                            if os.path.isfile(destination):
+                                os.remove(destination)
+                            shutil.move(video_file_name, destination)
+                            record_failure(v.filename, 'saved without sound')
                     else:
                         shutil.move(video_file_name, destination)
 
             elif is_streaming_only == False:
                 update_status(f'Failed processing {os.path.basename(v.finalname)}!')
+                if not any(name == os.path.basename(v.filename) for name, _ in fek8.globals.progress_state.get('failed', [])):
+                    record_failure(v.filename, 'not saved')
             elapsed_time = time() - start_processing
             average_fps = (v.endframe - v.startframe) / elapsed_time
             update_status(f'\nProcessing {os.path.basename(destination)} took {elapsed_time:.2f} secs, {average_fps:.2f} frames/s')

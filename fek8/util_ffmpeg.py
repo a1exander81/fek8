@@ -61,15 +61,14 @@ def extract_frames(target_path : str, trim_frame_start, trim_frame_end, fps : fl
     commands = ['-i', target_path, '-q:v', '1', '-pix_fmt', 'rgb24', ]
     if trim_frame_start is not None and trim_frame_end is not None:
         commands.extend([ '-vf', 'trim=start_frame=' + str(trim_frame_start) + ':end_frame=' + str(trim_frame_end) + ',fps=' + str(fps) ])
-    commands.extend(['-vsync', '0', os.path.join(temp_directory_path, '%06d.' + fek8.globals.CFG.output_image_format)])
+    commands.extend(['-fps_mode', 'passthrough', os.path.join(temp_directory_path, '%06d.' + fek8.globals.CFG.output_image_format)])
     return run_ffmpeg(commands)
 
 
-def create_video(target_path: str, dest_filename: str, fps: float = 24.0, temp_directory_path: str = None) -> None:
+def create_video(target_path: str, dest_filename: str, fps: float = 24.0, temp_directory_path: str = None) -> bool:
     if temp_directory_path is None:
         temp_directory_path = util.get_temp_directory_path(target_path)
-    run_ffmpeg(['-r', str(fps), '-i', os.path.join(temp_directory_path, f'%06d.{fek8.globals.CFG.output_image_format}'), '-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), '-pix_fmt', 'yuv420p', '-vf', 'colorspace=bt709:iall=bt601-6-625:fast=1', '-y', dest_filename])
-    return dest_filename
+    return run_ffmpeg(['-r', str(fps), '-i', os.path.join(temp_directory_path, f'%06d.{fek8.globals.CFG.output_image_format}'), '-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), '-pix_fmt', 'yuv420p', '-vf', 'colorspace=bt709:iall=bt601-6-625:fast=1', '-y', dest_filename])
 
 
 def create_gif_from_video(video_path: str, gif_path):
@@ -101,7 +100,7 @@ def repair_video(original_video: str, final_video : str):
     run_ffmpeg(['-i', original_video, '-movflags', 'faststart', '-acodec', 'copy', '-vcodec', 'copy', final_video])
 
 
-def restore_audio(intermediate_video: str, original_video: str, trim_frame_start, trim_frame_end, final_video : str) -> None:
+def restore_audio(intermediate_video: str, original_video: str, trim_frame_start, trim_frame_end, final_video : str) -> bool:
 	fps = util.detect_fps(original_video)
 	commands = [ '-i', intermediate_video ]
 	if trim_frame_start is None and trim_frame_end is None:
@@ -127,4 +126,4 @@ def restore_audio(intermediate_video: str, original_video: str, trim_frame_start
 		commands.extend([ '-i', original_video, "-c",  "copy" ])
 
 	commands.extend([ '-map', '0:v:0', '-map', '1:a:0?', '-shortest', final_video ])
-	run_ffmpeg(commands)
+	return run_ffmpeg(commands)

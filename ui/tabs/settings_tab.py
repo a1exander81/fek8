@@ -9,7 +9,7 @@ from fek8.utilities import clean_dir
 available_themes = ["Default", "gradio/glass", "gradio/monochrome", "gradio/seafoam", "gradio/soft", "gstaff/xkcd", "freddyaboulton/dracula_revamped", "ysharma/steampunk"]
 image_formats = ['jpg','png', 'webp']
 video_formats = ['avi','mkv', 'mp4', 'webm']
-video_codecs = ['libx264', 'libx265', 'libvpx-vp9', 'h264_nvenc', 'hevc_nvenc']
+video_codecs = ['libx264', 'libx265', 'libvpx-vp9']
 providerlist = None
 
 settings_controls = []
@@ -19,39 +19,44 @@ def settings_tab():
     global providerlist
 
     providerlist = suggest_execution_providers()
-    with gr.Tab("Settings"):
-        with gr.Row():
-            with gr.Column():
-                themes = gr.Dropdown(available_themes, label="Theme", info="fek8 has one look (ui/theme/fek8.css)", value=fek8.globals.CFG.selected_theme, interactive=False)
-            with gr.Column():
-                settings_controls.append(gr.Checkbox(label="Public Server (always off: fek8 stays on your Mac)", value=False, elem_id='server_share', interactive=False))
-                settings_controls.append(gr.Checkbox(label='Clear output folder before each run', value=fek8.globals.CFG.clear_output, elem_id='clear_output', interactive=True))
-                output_template = gr.Textbox(label="Filename Output Template", info="(file extension is added automatically)", lines=1, placeholder='{file}_{time}', value=fek8.globals.CFG.output_template)
-            with gr.Column():
-                input_server_name = gr.Textbox(label="Server Name", lines=1, info="Leave blank to run locally", value=fek8.globals.CFG.server_name)
-            with gr.Column():
-                input_server_port = gr.Number(label="Server Port", precision=0, info="Leave at 0 to use default", value=fek8.globals.CFG.server_port)
-        with gr.Row():
-            with gr.Column():
-                settings_controls.append(gr.Dropdown(providerlist, label="Provider", value=fek8.globals.CFG.provider, elem_id='provider', interactive=True))
-                chk_det_size = gr.Checkbox(label="Use default Det-Size", value=True, elem_id='default_det_size', interactive=True)
-                settings_controls.append(gr.Checkbox(label="Force CPU for Face Analyser", value=fek8.globals.CFG.force_cpu, elem_id='force_cpu', interactive=True))
-                max_threads = gr.Slider(1, 32, value=fek8.globals.CFG.max_threads, label="Max. Number of Threads", info='default: 3', step=1.0, interactive=True)
-            with gr.Column():
-                memory_limit = gr.Slider(0, 128, value=fek8.globals.CFG.memory_limit, label="Max. Memory to use (Gb)", info='0 meaning no limit', step=1.0, interactive=True)
-                settings_controls.append(gr.Dropdown(image_formats, label="Image Output Format", info='default: png', value=fek8.globals.CFG.output_image_format, elem_id='output_image_format', interactive=True))
-            with gr.Column():
-                settings_controls.append(gr.Dropdown(video_codecs, label="Video Codec", info='default: libx264', value=fek8.globals.CFG.output_video_codec, elem_id='output_video_codec', interactive=True))
-                settings_controls.append(gr.Dropdown(video_formats, label="Video Output Format", info='default: mp4', value=fek8.globals.CFG.output_video_format, elem_id='output_video_format', interactive=True))
-                video_quality = gr.Slider(0, 100, value=fek8.globals.CFG.video_quality, label="Video Quality (crf)", info='default: 14', step=1.0, interactive=True)
-            with gr.Column():
-                with gr.Group():
-                    settings_controls.append(gr.Checkbox(label='Use OS temp folder', value=fek8.globals.CFG.use_os_temp_folder, elem_id='use_os_temp_folder', interactive=True))
-                    settings_controls.append(gr.Checkbox(label='Show video in browser (re-encodes output)', value=fek8.globals.CFG.output_show_video, elem_id='output_show_video', interactive=True))
-                button_apply_restart = gr.Button("Restart Server", variant='primary')
-                button_clean_temp = gr.Button("Clean temp folder")
-                button_apply_settings = gr.Button("Apply Settings")
-                gr.HTML(fek8_util.create_version_html(), elem_id="fs-versions")
+    codec_choices = video_codecs if fek8.globals.CFG.output_video_codec in video_codecs else video_codecs + [fek8.globals.CFG.output_video_codec]
+    with gr.Tab("Settings", elem_id="fs-tab-settings"):
+        with gr.Column(elem_classes=["fs-panel", "fs-settings"]):
+            with gr.Group(elem_classes=["fs-section"]):
+                gr.Markdown("## Output", elem_classes=["fs-heading"])
+                output_template = gr.Textbox(label="File name", info="{file} is the original name, {time} the time. The extension is added for you.", lines=1, placeholder='{file}_{time}', value=fek8.globals.CFG.output_template)
+                settings_controls.append(gr.Dropdown(image_formats, label="Photo format", value=fek8.globals.CFG.output_image_format, elem_id='output_image_format', interactive=True))
+                settings_controls.append(gr.Dropdown(video_formats, label="Video format", value=fek8.globals.CFG.output_video_format, elem_id='output_video_format', interactive=True))
+                settings_controls.append(gr.Dropdown(codec_choices, label="Video codec", info="libx264 plays everywhere", value=fek8.globals.CFG.output_video_codec, elem_id='output_video_codec', interactive=True))
+                video_quality = gr.Slider(0, 100, value=fek8.globals.CFG.video_quality, label="Video quality (CRF)", info='Lower means better quality and bigger files. 14 is the default.', step=1.0, interactive=True)
+                settings_controls.append(gr.Checkbox(label='Play finished videos in the browser', info="Re-encodes the result so the browser can play it", value=fek8.globals.CFG.output_show_video, elem_id='output_show_video', interactive=True))
+                settings_controls.append(gr.Checkbox(label='Empty the output folder before each swap', value=fek8.globals.CFG.clear_output, elem_id='clear_output', interactive=True))
+
+            with gr.Group(elem_classes=["fs-section"]):
+                gr.Markdown("## Speed", elem_classes=["fs-heading"])
+                settings_controls.append(gr.Dropdown(providerlist, label="Engine", info="coreml uses the Mac's Neural Engine and is the fastest here", value=fek8.globals.CFG.provider, elem_id='provider', interactive=True))
+                max_threads = gr.Slider(1, 32, value=fek8.globals.CFG.max_threads, label="Frames at a time", info='More is faster until the Mac runs out of memory', step=1.0, interactive=True)
+                memory_limit = gr.Slider(0, 128, value=fek8.globals.CFG.memory_limit, label="Memory limit (GB)", info='0 means no limit', step=1.0, interactive=True)
+                chk_det_size = gr.Checkbox(label="Find faces at full size", info="Off is faster but can miss small faces", value=True, elem_id='default_det_size', interactive=True)
+                settings_controls.append(gr.Checkbox(label="Find faces on the CPU", info="Only if faces aren't found with the Neural Engine", value=fek8.globals.CFG.force_cpu, elem_id='force_cpu', interactive=True))
+
+            with gr.Group(elem_classes=["fs-section"]):
+                gr.Markdown("## Storage", elem_classes=["fs-heading"])
+                settings_controls.append(gr.Checkbox(label="Keep temporary files in the Mac's temp folder", info="Off keeps them in fek8's temp folder", value=fek8.globals.CFG.use_os_temp_folder, elem_id='use_os_temp_folder', interactive=True))
+                with gr.Row(elem_classes=["fs-tools"]):
+                    button_clean_temp = gr.Button("Empty temp folder", size='sm', elem_classes=["fs-quiet"], min_width=140)
+
+            with gr.Group(elem_classes=["fs-section"]):
+                gr.Markdown("## Server", elem_classes=["fs-heading"])
+                gr.HTML('<p class="fs-note">fek8 only opens on this Mac. Change these only if you know you need to. They apply after Restart fek8.</p>')
+                input_server_name = gr.Textbox(label="Server name", lines=1, info="127.0.0.1 or empty keeps fek8 on this Mac", value=fek8.globals.CFG.server_name)
+                input_server_port = gr.Number(label="Server port", precision=0, info="fek8 uses 7880. 0 lets the app pick a free port.", value=fek8.globals.CFG.server_port)
+
+            with gr.Column(elem_classes=["fs-action"]):
+                button_apply_settings = gr.Button("Save settings", variant='primary', elem_classes=["fs-start"])
+                with gr.Row(elem_classes=["fs-tools"]):
+                    button_apply_restart = gr.Button("Restart fek8", size='sm', elem_classes=["fs-quiet"], min_width=120)
+            gr.HTML(fek8_util.create_version_html(), elem_id="fs-versions")
 
     chk_det_size.select(fn=on_option_changed)
 
@@ -65,7 +70,7 @@ def settings_tab():
     # button_clean_temp.click(fn=clean_temp, outputs=[bt_srcfiles, input_faces, target_faces, bt_destfiles])
     button_clean_temp.click(fn=clean_temp)
 
-    button_apply_settings.click(apply_settings, inputs=[themes, input_server_name, input_server_port, output_template])
+    button_apply_settings.click(apply_settings, inputs=[input_server_name, input_server_port, output_template])
     button_apply_restart.click(restart)
 
 
@@ -113,14 +118,13 @@ def clean_temp():
     if not fek8.globals.CFG.use_os_temp_folder:
         clean_dir(os.environ["TEMP"])
     prepare_environment()
-    gr.Info('Temp Files removed')
+    gr.Info('Temp folder emptied')
     return None,None,None,None
 
 
-def apply_settings(themes, input_server_name, input_server_port, output_template):
+def apply_settings(input_server_name, input_server_port, output_template):
     from ui.main import show_msg
 
-    fek8.globals.CFG.selected_theme = themes
     fek8.globals.CFG.server_name = input_server_name
     fek8.globals.CFG.server_port = input_server_port
     fek8.globals.CFG.output_template = output_template
