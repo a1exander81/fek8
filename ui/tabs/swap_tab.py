@@ -11,6 +11,7 @@ import contextvars
 import traceback
 import urllib.parse
 import cv2
+import psutil
 from PIL import Image
 from gradio.utils import get_upload_folder
 import gradio as gr
@@ -46,6 +47,80 @@ list_files_process : list[ProcessEntry] = []
 model_swap_choices = ["InSwapper 128", "ReSwapper 128", "ReSwapper 256"]
 
 no_face_choices = ["Use untouched original frame","Retry rotated", "Skip Frame", "Skip Frame if no similar face", "Use last swapped"]
+# Quality presets. Measured on an Apple M4 (16 GB), one face, 1080p frames:
+# seconds a frame at the frames-at-a-time shown, and the face close-ups compared side by side.
+#   Fast  0.11 s  InSwapper 128, 128px, no enhancer (soft, loses fine detail)
+#   Fair  0.24 s  InSwapper 128, 256px, no enhancer (clearly sharper, about 2x Fast)
+#   Pro   1.25 s  adds GFPGAN, which sharpens eyes, teeth and skin; enhancers use 2 to 7 GB
+#   Ultra 4.3 s   512px, 2 swap passes, GPEN: most detail, closest to the face photo
+# ReSwapper looked airbrushed next to InSwapper at every size, and a third swap pass added grain,
+# so no preset uses them. More than 2 frames at a time gained nothing once an enhancer runs.
+SWAP_PRESETS = {
+    'Fast': dict(model='InSwapper 128', upscale='128px', steps=1, enhancer='None', blend=0.65, threads=4,
+                 gain='The quickest. Good for a first look, or a long video when speed matters most.',
+                 cost='The face comes out softer, with less fine detail.',
+                 time='a photo takes under a second; a minute of video about 4 min'),
+    'Fair': dict(model='InSwapper 128', upscale='256px', steps=1, enhancer='None', blend=0.65, threads=4,
+                 gain='A clearly sharper face for about twice the time of Fast. The everyday choice.',
+                 cost='No face enhancer, so eyes and teeth stay a little soft.',
+                 time='a photo takes about a second; a minute of video about 8 min'),
+    'Pro': dict(model='InSwapper 128', upscale='256px', steps=1, enhancer='GFPGAN', blend=0.65, threads=2,
+                gain='Adds the GFPGAN enhancer: crisp eyes, teeth and skin.',
+                cost='About 5 times slower than Fair, and it uses more memory.',
+                time='a photo takes about 2 s; a minute of video about 40 min'),
+    'Ultra': dict(model='InSwapper 128', upscale='512px', steps=2, enhancer='GPEN', blend=0.65, threads=2,
+                  gain='The most detail and the closest likeness: 512px, two swap passes and the GPEN enhancer.',
+                  cost='The slowest by far. Best for photos and short clips.',
+                  time='a photo takes about 6 s; a minute of video over 2 hours'),
+}
+
+
+def start_preset():
+    name = fek8.globals.CFG.swap_preset
+    return name if name in SWAP_PRESETS else 'Fair'
+
+
+def preset_threads(name):
+    """Frames at a time for a preset, or None for Custom, which uses Settings. Macs under 16 GB stay at 2."""
+    preset = SWAP_PRESETS.get(name)
+    if not preset:
+        return None
+    if psutil.virtual_memory().total < 15 * 2**30:
+        return min(preset['threads'], 2)
+    return preset['threads']
+
+
+def preset_note(name):
+    preset = SWAP_PRESETS.get(name)
+    if not preset:
+        return ('<div class="fs-preset-note"><p>Custom: you changed the options yourself. '
+                'Frames at a time comes from Settings.</p></div>')
+    return ('<div class="fs-preset-note">'
+            f'<p><strong>Good:</strong> {preset["gain"]}</p>'
+            f'<p><strong>Trade-off:</strong> {preset["cost"]}</p>'
+            f'<p class="fs-preset-time">On an M4 Mac, one face: {preset["time"]}.</p></div>')
+
+
+def on_preset(name):
+    fek8.globals.CFG.swap_preset = name
+    fek8.globals.CFG.save()
+    return on_preset_values(name)
+
+
+def load_preset():
+    name = start_preset()
+    return (name, *on_preset_values(name))
+
+
+def on_preset_values(name):
+    preset = SWAP_PRESETS[name]
+    return (preset['enhancer'], preset['model'], preset['upscale'], preset['steps'], preset['blend'], preset_note(name))
+
+
+def on_custom_option():
+    return gr.Radio(value=None), preset_note(None)
+
+
 swap_choices = ["First found", "All input faces", "All input faces (random)", "All female", "All male", "All faces", "Selected face"]
 
 current_video_fps = 50
@@ -103,9 +178,10 @@ def swap_tab():
 
                 with gr.Group(elem_classes=["fs-section"]):
                     gr.Markdown("## Swap", elem_classes=["fs-heading"])
+                    preset = SWAP_PRESETS[start_preset()]
+                    swap_preset = gr.Radio(list(SWAP_PRESETS), value=start_preset(), label="Quality", elem_id="fs-preset")
+                    preset_info = gr.HTML(preset_note(start_preset()))
                     selected_face_detection = gr.Dropdown(swap_choices, value="First found", label="Which faces to swap")
-                    ui.globals.ui_selected_enhancer = gr.Dropdown(["None", "Codeformer", "DMDNet", "GFPGAN", "GPEN", "Restoreformer++"], value="None", label="Face enhancer", info="Sharpens the swapped face, slower")
-                    ui.globals.ui_selected_swap_model = gr.Dropdown(model_swap_choices, value=model_swap_choices[0], label="Swap model")
 
                 with gr.Column(elem_id="fs-action"):
                     bt_start = gr.Button("Start swap", variant='primary', elem_id="fs-start")
@@ -118,10 +194,12 @@ def swap_tab():
                 gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
 
                 with gr.Accordion(label="More options", open=False, elem_classes=["fs-more"]):
-                    num_swap_steps = gr.Slider(1, 5, value=1, step=1.0, label="Swapping steps", info="More steps can increase likeness")
+                    ui.globals.ui_selected_enhancer = gr.Dropdown(["None", "Codeformer", "DMDNet", "GFPGAN", "GPEN", "Restoreformer++"], value=preset["enhancer"], label="Face enhancer", info="Sharpens the swapped face, slower")
+                    ui.globals.ui_selected_swap_model = gr.Dropdown(model_swap_choices, value=preset["model"], label="Swap model")
+                    num_swap_steps = gr.Slider(1, 5, value=preset["steps"], step=1.0, label="Swapping steps", info="More steps can increase likeness")
                     max_face_distance = gr.Slider(0.01, 1.0, value=0.65, label="Face similarity threshold", info="For 'Selected face': 0 = identical, 1 = any face")
-                    ui.globals.ui_upscale = gr.Dropdown(["128px", "256px", "512px"], value="128px", label="Subsample upscale", interactive=True)
-                    ui.globals.ui_blend_ratio = gr.Slider(0.0, 1.0, value=0.65, label="Original / enhanced blend", info="Only used with a face enhancer")
+                    ui.globals.ui_upscale = gr.Dropdown(["128px", "256px", "512px"], value=preset["upscale"], label="Subsample upscale", interactive=True)
+                    ui.globals.ui_blend_ratio = gr.Slider(0.0, 1.0, value=preset["blend"], label="Original / enhanced blend", info="Only used with a face enhancer")
                     no_face_action = gr.Dropdown(choices=no_face_choices, value=no_face_choices[0], label="When no face is found", interactive=True)
                     video_swapping_method = gr.Dropdown(["Extract Frames to media","In-Memory processing"], value="In-Memory processing", label="Video processing", interactive=True)
                     output_method = gr.Dropdown(["File","Virtual Camera", "Both"], value="File", label="Output", interactive=True)
@@ -201,11 +279,18 @@ def swap_tab():
 
     start_event = bt_start.click(fn=start_swap, 
         inputs=[ui.globals.ui_selected_swap_model, output_method, ui.globals.ui_selected_enhancer, selected_face_detection, fek8.globals.keep_frames, fek8.globals.wait_after_extraction,
-                    fek8.globals.skip_audio, max_face_distance, ui.globals.ui_blend_ratio, selected_mask_engine, clip_text,video_swapping_method, no_face_action, vr_mode, autorotate, chk_restoreoriginalmouth, num_swap_steps, ui.globals.ui_upscale, maskimage],
+                    fek8.globals.skip_audio, max_face_distance, ui.globals.ui_blend_ratio, selected_mask_engine, clip_text,video_swapping_method, no_face_action, vr_mode, autorotate, chk_restoreoriginalmouth, num_swap_steps, ui.globals.ui_upscale, maskimage, swap_preset],
         outputs=[bt_start, bt_stop, resultfiles, fs_progress, seen_run], show_progress='hidden')
     after_swap_event = start_event.success(fn=on_resultfiles_finished, inputs=[resultfiles], outputs=[resultimage, resultvideo, fs_compare])
 
     bt_stop.click(fn=stop_swap, outputs=[bt_start, bt_stop, fs_progress], queue=False)
+    preset_controls = [ui.globals.ui_selected_enhancer, ui.globals.ui_selected_swap_model, ui.globals.ui_upscale, num_swap_steps, ui.globals.ui_blend_ratio]
+    swap_preset.input(fn=on_preset, inputs=[swap_preset], outputs=preset_controls + [preset_info], queue=False, show_progress='hidden')
+    # .input, not .change: only a change made by hand turns the preset into Custom
+    for control in preset_controls:
+        control.input(fn=on_custom_option, outputs=[swap_preset, preset_info], queue=False, show_progress='hidden')
+    # the page is built once at start-up, so a newly opened page asks for the preset chosen since
+    ui.globals.ui_load_hooks.append((load_preset, [swap_preset] + preset_controls + [preset_info]))
     progress_timer.tick(fn=sync_progress, inputs=[seen_run], outputs=[bt_start, bt_stop, resultfiles, fs_progress, seen_run, resultimage, resultvideo, fs_compare], queue=False, show_progress='hidden')
 
     bt_refresh_preview.click(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs)            
@@ -636,7 +721,7 @@ def translate_swap_mode(dropdown_text):
 
 
 def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wait_after_extraction, skip_audio, face_distance, blend_ratio,
-                selected_mask_engine, clip_text, processing_method, no_face_action, vr_mode, autorotate, restore_original_mouth, num_swap_steps, upsample, imagemask):
+                selected_mask_engine, clip_text, processing_method, no_face_action, vr_mode, autorotate, restore_original_mouth, num_swap_steps, upsample, imagemask, quality=None):
     from ui.main import prepare_environment
     from fek8.core import batch_process_regular
     global is_processing, list_files_process
@@ -686,7 +771,7 @@ def start_swap( swap_model, output_method, enhancer, detection, keep_frames, wai
     # set before the worker starts, so a Stop from the last run can't read as a Stop of this one
     fek8.globals.processing = True
     yield gr.Button(variant="secondary", interactive=False), gr.Button(variant="primary", interactive=True), None, progress_html(state), gr.skip()
-    fek8.globals.execution_threads = fek8.globals.CFG.max_threads
+    fek8.globals.execution_threads = preset_threads(quality) or fek8.globals.CFG.max_threads
     fek8.globals.video_encoder = fek8.globals.CFG.output_video_codec
     fek8.globals.video_quality = fek8.globals.CFG.video_quality
     fek8.globals.max_memory = fek8.globals.CFG.memory_limit if fek8.globals.CFG.memory_limit > 0 else None

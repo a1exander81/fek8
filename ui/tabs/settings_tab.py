@@ -35,7 +35,7 @@ def settings_tab():
             with gr.Group(elem_classes=["fs-section"]):
                 gr.Markdown("## Speed", elem_classes=["fs-heading"])
                 settings_controls.append(gr.Dropdown(providerlist, label="Engine", info="coreml uses the Mac's Neural Engine and is the fastest here", value=fek8.globals.CFG.provider, elem_id='provider', interactive=True))
-                max_threads = gr.Slider(1, 32, value=fek8.globals.CFG.max_threads, label="Frames at a time", info='More is faster until the Mac runs out of memory', step=1.0, interactive=True)
+                max_threads = gr.Slider(1, 32, value=fek8.globals.CFG.max_threads, label="Frames at a time", info='Used when Quality is Custom; the presets choose their own. More is faster until the Mac runs out of memory', step=1.0, interactive=True)
                 memory_limit = gr.Slider(0, 128, value=fek8.globals.CFG.memory_limit, label="Memory limit (GB)", info='0 means no limit', step=1.0, interactive=True)
                 chk_det_size = gr.Checkbox(label="Find faces at full size", info="Off is faster but can miss small faces", value=True, elem_id='default_det_size', interactive=True)
                 settings_controls.append(gr.Checkbox(label="Find faces on the CPU", info="Only if faces aren't found with the Neural Engine", value=fek8.globals.CFG.force_cpu, elem_id='force_cpu', interactive=True))

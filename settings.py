@@ -38,6 +38,7 @@ class Settings:
         self.use_os_temp_folder = self.default_get(data, 'use_os_temp_folder', False)
         self.output_show_video = self.default_get(data, 'output_show_video', True)
         self.launch_browser = self.default_get(data, 'launch_browser', True)
+        self.swap_preset = self.default_get(data, 'swap_preset', 'Fair')
 
 
 
@@ -60,7 +61,8 @@ class Settings:
             'force_cpu' : self.force_cpu,
 			'output_template' : self.output_template,
             'use_os_temp_folder' : self.use_os_temp_folder,
-            'output_show_video' : self.output_show_video
+            'output_show_video' : self.output_show_video,
+            'swap_preset' : self.swap_preset
         }
         with open(self.config_file, 'w') as f:
             yaml.dump(data, f)
