@@ -34,7 +34,9 @@ class PreviewImage(gr.Image):
     """The live picture, sent to the page as JPEG data held in memory.
 
     A plain gr.Image saves every picture it shows as a file in the Gradio cache (fek8/temp): for the
-    Live Cam that left about 20 webcam pictures a second on disk, kept for a day."""
+    Live Cam that left about 20 webcam pictures a second on disk, kept for a day.
+    (Gradio writes a livecam_tab.pyi type stub beside this file for any gr.Image subclass; it is
+    in .gitignore. Patching one instance instead doesn't work: Gradio keeps per-page copies.)"""
 
     def get_block_name(self):
         # drawn by Gradio's own image component on the page

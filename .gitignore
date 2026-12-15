@@ -16,3 +16,5 @@ start.sh
 .venv
 .DS_Store
 *.pyc
+# type stub Gradio writes for the Live Cam preview component
+ui/tabs/livecam_tab.pyi
