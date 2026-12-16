@@ -844,9 +844,22 @@ def finish_run(run_id, failure, state, fs_before):
     else:
         final = progress_html({'stage': 'finished', 'started': state.get('started', time.time()), 'problems': problems})
     fs_remember_sources(fs_before, list_files_process)
-    outdir = pathlib.Path(fek8.globals.output_path)
-    outfiles = [str(item) for item in outdir.rglob("*") if item.is_file()]
+    previewed = list_files_process[selected_preview_index].filename if 0 <= selected_preview_index < len(list_files_process) else None
+    outfiles = finished_files(fs_before, previewed)
     return {'id': run_id, 'phase': 'done', 'html': final, 'files': outfiles or None, 'stopped': stopped, 'warning': warning}
+
+
+def finished_files(before, previewed=None):
+    """The output folder for Finished files, and the page shows the first one, so it must be this run's
+    result: the result of the target in the preview, then this run's other results in the order they
+    were made, then older files, newest first. The folder keeps earlier results when "Empty the output
+    folder" is off, and listed in disk order an older video came first."""
+    now = fs_output_snapshot()
+    made = sorted((p for p, mtime in now.items() if before.get(p) != mtime), key=now.get)
+    if previewed:
+        made.sort(key=lambda p: (FS_SOURCES.get(os.path.basename(p)) or {}).get("src") != previewed)
+    older = sorted((p for p in now if p not in made), key=now.get, reverse=True)
+    return made + older
 
 
 def sync_progress(seen):
