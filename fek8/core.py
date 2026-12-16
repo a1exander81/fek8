@@ -138,6 +138,10 @@ def pre_check() -> bool:
         update_status('Python version is not supported - please upgrade to 3.9 or higher.')
         return False
     
+    freed = util.remove_left_over_coreml_copies()
+    if freed >= 1048576:
+        print(f'Removed {freed / 1073741824:.1f} GB of compiled model copies left in the temp folder by earlier runs', flush=True)
+
     try:
         download_directory_path = util.resolve_relative_path('../models')
         util.conditional_download(download_directory_path, [MODEL_SOURCE + 'inswapper_128.onnx'])

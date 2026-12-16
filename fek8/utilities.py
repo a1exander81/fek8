@@ -16,6 +16,7 @@ import traceback
 import threading
 import threading
 import random
+import re
 
 from typing import Union, Any
 from contextlib import nullcontext
@@ -239,6 +240,44 @@ def get_local_files_from_folder(folder: str) -> List[str]:
         if os.path.isfile(os.path.join(folder, f))
     ]
     return files
+
+
+# onnxruntime-<id>-<process id>-<n>.model.mlmodel(c) in the temp folder
+COREML_COPY = re.compile(r'^onnxruntime-[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}-(\d+)-[0-9A-F]+\.model\.mlmodelc?$')
+
+
+def remove_left_over_coreml_copies() -> int:
+    """ONNX Runtime's CoreML engine compiles each model into the temp folder, up to 167 MB a copy, and
+    deletes the copies only when a model is unloaded. fek8 keeps its models loaded until it is stopped,
+    so every stop left them behind: tens of GB in a day. Remove the copies of processes that have ended
+    (the process id is in the name) and return the bytes freed. Copies of a running process, such as a
+    second fek8, are left alone."""
+    import psutil
+    folder = tempfile.gettempdir()
+    freed = 0
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        return 0
+    for name in names:
+        match = COREML_COPY.match(name)
+        if not match:
+            continue
+        pid = int(match.group(1))
+        if pid == os.getpid() or psutil.pid_exists(pid):
+            continue
+        path = os.path.join(folder, name)
+        try:
+            if os.path.isdir(path) and not os.path.islink(path):
+                size = sum(os.path.getsize(os.path.join(root, f)) for root, _, files in os.walk(path) for f in files)
+                shutil.rmtree(path)
+            else:
+                size = os.path.getsize(path)
+                os.remove(path)
+            freed += size
+        except OSError:
+            pass
+    return freed
 
 
 def resolve_relative_path(path: str) -> str:
