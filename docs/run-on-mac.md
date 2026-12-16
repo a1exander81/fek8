@@ -11,7 +11,7 @@ The first time takes about **20–40 minutes**, mostly waiting for downloads. Af
 - **A Mac with Apple silicon:** M1, M2, M3, M4 or later. Intel Macs aren't supported.
 - **macOS 14 Sonoma or later.**
 - **At least 8 GB of memory.** 8 GB is fine for the **Fast** and **Fair** quality. For **Pro**, **Ultra** and long videos, 16 GB is recommended.
-- **About 15 GB of free disk space:** about 5.4 GB for the models, 1.4 GB for Python packages, and room for your results.
+- **About 15 GB of free disk space:** about 5.4 GB for the models, 1.7 GB for Python packages, and room for your results.
 - An internet connection the first time you start fek8 **and** the first time you add a face. After that, fek8 works offline.
 
 **Not sure what your Mac has?** Open the **Apple menu** (top-left corner of the screen) and choose **About This Mac**. **Chip** shows Apple M1, M2 and so on (Intel Macs show **Processor**), plus **Memory** and the **macOS** version. For free space, open **System Settings › General › Storage**.

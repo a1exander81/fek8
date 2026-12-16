@@ -26,7 +26,7 @@ Intel Macs aren't supported: the PyTorch version fek8 uses has no Intel Mac buil
 
 Where the numbers come from:
 - **Memory:** one 1080p swap peaks at about 2 GB of memory on Fast and Fair, 3.9 GB on Pro and 5 GB on Ultra, on top of macOS and your browser.
-- **Disk:** the models take 5.4 GB and the Python packages 1.4 GB.
+- **Disk:** the models take 5.4 GB and the Python packages 1.7 GB.
 - **Tested on:** macOS 15.5 on an M4 with 16 GB.
 
 ## Start

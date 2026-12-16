@@ -1,7 +1,7 @@
 #!/bin/bash
 # fek8 ("fake it"): runs only on this Mac.
 #   ./fek8.sh check   does this Mac meet the requirements? (setup runs it too)
-#   ./fek8.sh setup   first time (or after changing requirements.txt)
+#   ./fek8.sh setup   first time, and after updating fek8 (installs requirements-mac.txt)
 #   ./fek8.sh         start it, then open http://127.0.0.1:7880
 set -e
 cd "$(dirname "$0")"
@@ -10,10 +10,10 @@ PORT=$(awk '/^server_port:/ {print $2}' config.yaml 2>/dev/null || true)
 PORT=${PORT:-7880}
 
 # What fek8 needs (see "What you need" in docs/run-on-mac.md):
-# - Apple silicon: torch 2.5.1 has no Intel Mac build
-# - macOS 14 or later: onnxruntime-silicon 1.16.3 ships for macOS 14 and later only
+# - Apple silicon, macOS 14 or later: torch 2.14.0 and onnxruntime 1.32.0 (requirements-mac.txt) ship
+#   only for Apple silicon on macOS 14 and later
 # - 8 GB memory: one 1080p swap peaks at about 2 GB (Fast, Fair), 3.9 GB (Pro), 5 GB (Ultra)
-# - 15 GB free: about 5.4 GB of models, 1.4 GB of Python packages, plus Homebrew tools and results
+# - 15 GB free: about 5.4 GB of models, 1.7 GB of Python packages, plus Homebrew tools and results
 MIN_MACOS=14
 MIN_RAM_GB=8
 GOOD_RAM_GB=16
@@ -76,7 +76,13 @@ setup() {
   command -v ffmpeg >/dev/null || brew install ffmpeg
   [ -x .venv/bin/python ] || "$(brew --prefix python@3.11)/bin/python3.11" -m venv .venv
   .venv/bin/python -m pip install --upgrade pip
-  .venv/bin/python -m pip install -r requirements.txt
+  # fek8 once used onnxruntime-silicon; it installs into the same folder as the official onnxruntime
+  # that replaced it, so it has to go first
+  if .venv/bin/python -m pip show onnxruntime-silicon >/dev/null 2>&1; then
+    .venv/bin/python -m pip uninstall -y onnxruntime-silicon
+  fi
+  # exact versions, each checked against its checksum (see requirements-mac.in)
+  .venv/bin/python -m pip install --require-hashes -r requirements-mac.txt
   mkdir -p models output temp
   if [ ! -f config.yaml ]; then
     provider=cpu; [ "$(uname -m)" = "arm64" ] && provider=coreml

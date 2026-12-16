@@ -160,6 +160,8 @@ body, gradio-app { background: var(--fs-ground) !important; }
   font-family: var(--fs-font) !important; font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased; caret-color: var(--fs-flash);
 }
+/* Gradio 5.50 pads the page body; .gradio-container above sets fek8's own margins */
+main.app { padding: 0 !important; }
 ::selection { background: var(--fs-flash); color: var(--fs-flash-ink); }
 * { scrollbar-color: var(--fs-surface-4) transparent; scrollbar-width: thin; }
 :focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
