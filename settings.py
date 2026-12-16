@@ -24,6 +24,8 @@ class Settings:
         self.selected_theme = self.default_get(data, 'selected_theme', "Default")
         self.server_name = self.default_get(data, 'server_name', "127.0.0.1")
         self.server_port = self.default_get(data, 'server_port', 0)
+        # password for when Server name opens fek8 to the network; empty makes a new one each start
+        self.server_password = self.default_get(data, 'server_password', '')
         self.server_share = self.default_get(data, 'server_share', False)
         self.output_image_format = self.default_get(data, 'output_image_format', 'png')
         self.output_video_format = self.default_get(data, 'output_video_format', 'mp4')
@@ -49,6 +51,7 @@ class Settings:
             'selected_theme': self.selected_theme,
             'server_name': self.server_name,
             'server_port': self.server_port,
+            'server_password': self.server_password,
             'server_share': self.server_share,
             'output_image_format' : self.output_image_format,
             'output_video_format' : self.output_video_format,
