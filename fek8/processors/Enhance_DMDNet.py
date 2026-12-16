@@ -199,7 +199,8 @@ class Enhance_DMDNet():
     def create(self, devicename):
         self.torchdevice = torch.device(devicename)
         model_dmdnet = DMDNet().to(self.torchdevice)
-        weights = torch.load('./models/DMDNet.pth', map_location=self.torchdevice) 
+        # weights only: a .pth file is a pickle, and a full load could run code hidden in it
+        weights = torch.load('./models/DMDNet.pth', map_location=self.torchdevice, weights_only=True) 
         model_dmdnet.load_state_dict(weights, strict=False)
 
         model_dmdnet.eval()

@@ -29,6 +29,7 @@ from fek8.ProcessEntry import ProcessEntry
 from fek8.ProcessMgr import ProcessMgr
 from fek8.ProcessOptions import ProcessOptions
 from fek8.capturer import get_video_frame_total, release_video
+from fek8.model_check import ModelCheckError
 
 
 clip_text = None
@@ -47,7 +48,8 @@ warnings.filterwarnings('ignore', category=UserWarning, module='torchvision')
 
 
 # where missing models are downloaded from (only used when a model file is not in ./models yet)
-MODEL_SOURCE = 'https://huggingface.co/countfloyd/deepfake/resolve/main/'
+# pinned to one commit, so the files can't change under fek8; fek8/model_check.py holds their checksums
+MODEL_SOURCE = 'https://huggingface.co/CountFloyd/deepfake/resolve/ee7d0fe0c284700192ff11e14ecdab5b40185204/'
 
 def parse_args() -> None:
     signal.signal(signal.SIGINT, lambda signal_number, frame: destroy())
@@ -136,26 +138,30 @@ def pre_check() -> bool:
         update_status('Python version is not supported - please upgrade to 3.9 or higher.')
         return False
     
-    download_directory_path = util.resolve_relative_path('../models')
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'inswapper_128.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'reswapper_128.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'reswapper_256.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'GFPGANv1.4.onnx'])
-    util.conditional_download(download_directory_path, ['https://github.com/csxmli2016/DMDNet/releases/download/v1/DMDNet.pth'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'GPEN-BFR-512.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'restoreformer_plus_plus.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'xseg.onnx'])
-    download_directory_path = util.resolve_relative_path('../models/CLIP')
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'rd64-uni-refined.pth'])
-    download_directory_path = util.resolve_relative_path('../models/CodeFormer')
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'CodeFormerv0.1.onnx'])
-    download_directory_path = util.resolve_relative_path('../models/Frame')
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'deoldify_artistic.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'deoldify_stable.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'isnet-general-use.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'real_esrgan_x4.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'real_esrgan_x2.onnx'])
-    util.conditional_download(download_directory_path, [MODEL_SOURCE + 'lsdir_x4.onnx'])
+    try:
+        download_directory_path = util.resolve_relative_path('../models')
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'inswapper_128.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'reswapper_128.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'reswapper_256.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'GFPGANv1.4.onnx'])
+        util.conditional_download(download_directory_path, ['https://github.com/csxmli2016/DMDNet/releases/download/v1/DMDNet.pth'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'GPEN-BFR-512.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'restoreformer_plus_plus.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'xseg.onnx'])
+        download_directory_path = util.resolve_relative_path('../models/CLIP')
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'rd64-uni-refined.pth'])
+        download_directory_path = util.resolve_relative_path('../models/CodeFormer')
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'CodeFormerv0.1.onnx'])
+        download_directory_path = util.resolve_relative_path('../models/Frame')
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'deoldify_artistic.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'deoldify_stable.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'isnet-general-use.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'real_esrgan_x4.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'real_esrgan_x2.onnx'])
+        util.conditional_download(download_directory_path, [MODEL_SOURCE + 'lsdir_x4.onnx'])
+    except ModelCheckError as e:
+        update_status(str(e))
+        return False
 
     if not shutil.which('ffmpeg'):
        update_status('ffmpeg is not installed.')
