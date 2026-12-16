@@ -176,11 +176,20 @@ def on_extras_extract_frames(files):
     if files is None:
         return None
     
+    # every frame of each video becomes a picture in output/<video name>_frames
     resultfiles = []
     for tf in files:
         f = tf.name
-        resfolder = ffmpeg.extract_frames(f)
-        for file in os.listdir(resfolder):
+        if not util.is_video(f):
+            continue
+        if not ffmpeg.extract_frames(f, None, None, util.detect_fps(f)):
+            gr.Warning(f'Frames could not be extracted from {os.path.basename(f)}.')
+            continue
+        name, _ = os.path.splitext(os.path.basename(f))
+        resfolder = os.path.join(fek8.globals.output_path, name + '_frames')
+        shutil.rmtree(resfolder, ignore_errors=True)
+        shutil.move(util.get_temp_directory_path(f), resfolder)
+        for file in sorted(os.listdir(resfolder)):
             outfile = os.path.join(resfolder, file)
             if os.path.isfile(outfile):
                 resultfiles.append(outfile)

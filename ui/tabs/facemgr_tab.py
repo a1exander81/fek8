@@ -96,7 +96,9 @@ def on_fb_files_changed(inputfiles, progress=gr.Progress()) -> Tuple[List[Frame]
     global thumbs, images, total_frames, current_video_fps
 
     if inputfiles is None or len(inputfiles) < 1:
-        return thumbs, None, None, None
+        # files cleared: empty the frame and switch the frame tools off. A bare None here would
+        # become the button's label ("None") and the slider's value.
+        return thumbs, None, gr.Slider(value=1, maximum=2, info='0:00:00', interactive=False), gr.Button(interactive=False)
     
     progress(0, desc="Finding faces", )
     slider = None
