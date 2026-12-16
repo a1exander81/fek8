@@ -74,8 +74,53 @@
     const want = prog ? `${prog.dataset.pct}% · ${baseTitle}` : document.querySelector("#fs-progress .fs-prog.is-done") ? `Done · ${baseTitle}` : baseTitle;
     if (document.title !== want) document.title = want;
   };
-  new MutationObserver(() => { setup(); patch(); }).observe(document.body, { childList: true, subtree: true });
+  // Floating player: a finished video pops out into a small window that stays on top of other apps
+  // (the browser's picture-in-picture). The button only appears where the browser supports it.
+  const canFloat = !!(document.pictureInPictureEnabled && HTMLVideoElement.prototype.requestPictureInPicture);
+  const PIP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 10.5V7a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2H9.5"/><path class="i-pip-box" d="M13 13h8v6.5h-8z"/></svg>';
+  // Gradio swaps the video element when a new result arrives, so find the video at click time
+  const pipVideo = (b) => b.closest(".fs-cmp")?.querySelector('video[data-role="after"]') || b.closest("#fs-result-view .block")?.querySelector("video");
+  const pipButton = (where) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `fs-pip ${where}`;
+    b.setAttribute("aria-label", "Floating player");
+    b.setAttribute("aria-pressed", "false");
+    b.title = "Play in a floating window that stays on top";
+    b.innerHTML = PIP_ICON;
+    return b;
+  };
+  const paintPip = () => document.querySelectorAll(".fs-pip").forEach((b) => {
+    const on = !!document.pictureInPictureElement && document.pictureInPictureElement === pipVideo(b);
+    if (b.getAttribute("aria-pressed") !== String(on)) b.setAttribute("aria-pressed", String(on));
+  });
+  const addPipButtons = () => {
+    if (!canFloat) return;
+    // before/after player: last in its bar, for the swapped clip
+    document.querySelectorAll(".fs-cmp-bar").forEach((bar) => {
+      if (!bar.querySelector(".fs-pip") && bar.closest(".fs-cmp")?.querySelector('video[data-role="after"]')) bar.appendChild(pipButton("fs-pip-bar"));
+    });
+    // Gradio's own player (a result without its original): in its control bar, before full screen
+    document.querySelectorAll("#fs-result-view .block .controls .inner").forEach((bar) => {
+      if (bar.querySelector(".fs-pip") || !bar.closest(".block").querySelector("video")) return;
+      bar.insertBefore(pipButton("fs-pip-ctl"), bar.querySelector('[aria-label="full-screen"]'));
+    });
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest(".fs-pip");
+    if (!b) return;
+    const v = pipVideo(b);
+    if (!v) return;
+    if (document.pictureInPictureElement === v) { document.exitPictureInPicture().catch(() => {}); return; }
+    v.requestPictureInPicture()
+      .then(() => { if (v.paused) v.play().catch(() => {}); })
+      .catch((err) => console.warn("fek8 floating player:", err));
+  });
+  for (const type of ["enterpictureinpicture", "leavepictureinpicture"]) document.addEventListener(type, paintPip, true);
+
+  new MutationObserver(() => { setup(); patch(); addPipButtons(); }).observe(document.body, { childList: true, subtree: true });
   patch();
+  addPipButtons();
 
   // drag anywhere on the picture
   document.addEventListener("pointerdown", (e) => {

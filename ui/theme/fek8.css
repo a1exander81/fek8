@@ -284,6 +284,8 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
   :is(#fs-workspace, .fs-workspace) { flex-direction: column; }
   :is(#fs-stage, .fs-stage), :is(#fs-panel, .fs-panel) { width: 100% !important; min-width: 0 !important; }
   #fs-results { flex-direction: column; }
+  /* stacked, the two cards span the row; sized by their content they could run past a phone's edge */
+  #fs-results > .column { width: 100% !important; min-width: 0 !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -505,9 +507,34 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 .fs-cmp[data-playing] .fs-cmp-play .i-pause { display: block; }
 .fs-cmp-mute .i-muted, .fs-cmp[data-muted] .fs-cmp-mute .i-sound { display: none; }
 .fs-cmp[data-muted] .fs-cmp-mute .i-muted { display: block; }
+/* floating player (fek8.js adds it where the browser can float a video): the small window is filled;
+   while the video floats the button is lit, like a selected tab */
+.fs-cmp-bar .fs-pip svg path.i-pip-box { fill: var(--fs-text) !important; }
+.fs-cmp-bar .fs-pip[aria-pressed="true"] { background: var(--fs-text); }
+.fs-cmp-bar .fs-pip[aria-pressed="true"] svg, .fs-cmp-bar .fs-pip[aria-pressed="true"] svg path { stroke: var(--fs-ground) !important; }
+.fs-cmp-bar .fs-pip[aria-pressed="true"] svg path.i-pip-box { fill: var(--fs-ground) !important; }
+/* in Gradio's own player bar, sized like its volume and full-screen icons */
+.fs-pip-ctl {
+  display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; margin: 0 6px 0 0;
+  border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; opacity: 0.85;
+}
+.fs-pip-ctl:hover { opacity: 1; }
+.fs-pip-ctl:focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
+.fs-pip-ctl svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.fs-pip-ctl svg path { fill: none !important; stroke: currentColor !important; }
+.fs-pip-ctl svg path.i-pip-box, .fs-pip-ctl[aria-pressed="true"] svg path { fill: currentColor !important; }
+.fs-pip-ctl[aria-pressed="true"] { opacity: 1; }
 .fs-cmp-time { flex: none; min-width: 84px; color: var(--fs-text-2); font-size: 13px; font-variant-numeric: tabular-nums; text-align: right; }
+@media (max-width: 480px) {
+  .fs-cmp-bar { gap: 4px; }
+  .fs-cmp-time { min-width: 0; font-size: 12px; }
+}
+/* the smallest phones: the slider needs the time's room more than the time does */
+@media (max-width: 360px) { .fs-cmp-time { display: none; } }
+/* width 0: the slider takes the bar's spare room. Left at its default width (129px) it set the bar's
+   narrowest size, and on a phone that pushed the whole result column past the edge of the screen. */
 .fs-cmp-seek {
-  --fill: 0%; flex: 1; min-width: 0; height: 20px; margin: 0; background: transparent;
+  --fill: 0%; flex: 1; width: 0; min-width: 0; height: 20px; margin: 0; background: transparent;
   -webkit-appearance: none; appearance: none; cursor: pointer;
 }
 .fs-cmp-seek::-webkit-slider-runnable-track {
