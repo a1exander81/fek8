@@ -1,6 +1,7 @@
 import threading
 from typing import Any
 import insightface
+import insightface.utils
 
 import fek8.globals
 from fek8.typing import Frame, Face
@@ -10,6 +11,7 @@ import numpy as np
 from skimage import transform as trans
 from fek8.capturer import get_video_frame
 from fek8.utilities import resolve_relative_path, conditional_thread_semaphore
+from fek8 import model_check
 
 FACE_ANALYSER = None
 #THREAD_LOCK_ANALYSER = threading.Lock()
@@ -23,6 +25,8 @@ def get_face_analyser() -> Any:
     with conditional_thread_semaphore():
         if FACE_ANALYSER is None or fek8.globals.g_current_face_analysis != fek8.globals.g_desired_face_analysis:
             model_path = resolve_relative_path('..')
+            # insightface downloads and unzips buffalo_l itself: check its files before they are used
+            model_check.verify_folder(insightface.utils.ensure_available('models', 'buffalo_l', root=model_path), 'buffalo_l')
             # removed genderage
             allowed_modules = fek8.globals.g_desired_face_analysis
             fek8.globals.g_current_face_analysis = fek8.globals.g_desired_face_analysis

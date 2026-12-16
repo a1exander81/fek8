@@ -28,6 +28,7 @@ from scipy.spatial import distance
 import fek8.template_parser as template_parser
 
 import fek8.globals
+from fek8 import model_check
 
 TEMP_FILE = "temp.mp4"
 TEMP_DIRECTORY = "temp"
@@ -204,6 +205,8 @@ def conditional_download(download_directory_path: str, urls: List[str]) -> None:
             download_directory_path, os.path.basename(url)
         )
         if not os.path.exists(download_file_path):
+            # refuse a model without a checksum before downloading anything
+            model_check.expected_sha256(os.path.basename(url))
             request = urllib.request.urlopen(url)  # type: ignore[attr-defined]
             total = int(request.headers.get("Content-Length", 0))
             with tqdm(
@@ -219,6 +222,8 @@ def conditional_download(download_directory_path: str, urls: List[str]) -> None:
                 os.close(fd)
                 try:
                     urllib.request.urlretrieve(url, part_path, reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
+                    # keep it only if it is exactly the expected file (fek8/model_check.py)
+                    model_check.verify(part_path, os.path.basename(url))
                     os.replace(part_path, download_file_path)
                 finally:
                     if os.path.exists(part_path):
