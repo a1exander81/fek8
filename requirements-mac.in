@@ -5,7 +5,7 @@
 #     --python-version 3.11 --python-platform aarch64-apple-darwin --no-header \
 #     --output-file requirements-mac.txt
 numpy==1.26.4
-gradio==5.50.0
+gradio==6.33.1
 opencv-python-headless==4.10.0.84
 onnx==1.23.2
 onnxruntime==1.32.0
@@ -22,3 +22,5 @@ pydantic==2.10.6
 certifi==2026.11.20
 # needed at run time by torch and gradio; pinned to a release without known advisories
 setuptools==84.2.1
+# image decoding: Gradio 6 allows the Pillow releases with the decoder fixes
+pillow==13.0.0

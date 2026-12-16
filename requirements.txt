@@ -1,20 +1,21 @@
-# Windows and Linux with an NVIDIA graphics card (CUDA 12.4). Not tested by fek8, which is made for
+# Windows and Linux with an NVIDIA graphics card (CUDA 12.6). Not tested by fek8, which is made for
 # the Mac: on a Mac, ./fek8.sh setup installs requirements-mac.txt instead.
 # The extra index is PyTorch's own, for the CUDA builds of torch and torchvision.
---extra-index-url https://download.pytorch.org/whl/cu124
+--extra-index-url https://download.pytorch.org/whl/cu126
 numpy==1.26.4
-gradio==5.50.0
+gradio==6.33.1
 opencv-python-headless==4.10.0.84
 onnx==1.23.2
 insightface==0.7.3
 albucore==0.0.16
 psutil==5.9.6
-torch==2.5.1+cu124
-torchvision==0.20.1+cu124
-onnxruntime-gpu==1.20.1
+torch==2.14.0+cu126
+torchvision==0.29.1+cu126
+onnxruntime-gpu==1.26.0
 tqdm==4.66.4
 ftfy==6.3.1
 regex==2026.12.10
 pyvirtualcam==0.15.0
 pydantic==2.10.6
 certifi==2026.11.20
+pillow==13.0.0

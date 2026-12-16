@@ -160,8 +160,8 @@ body, gradio-app { background: var(--fs-ground) !important; }
   font-family: var(--fs-font) !important; font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased; caret-color: var(--fs-flash);
 }
-/* Gradio 5.50 pads the page body; .gradio-container above sets fek8's own margins */
-main.app { padding: 0 !important; }
+/* Gradio 6 pads the page body (div.main); .gradio-container above sets fek8's own margins */
+div.main.fillable { padding: 0 !important; }
 ::selection { background: var(--fs-flash); color: var(--fs-flash-ink); }
 * { scrollbar-color: var(--fs-surface-4) transparent; scrollbar-width: thin; }
 :focus-visible { outline: 2px solid var(--fs-flash); outline-offset: 2px; }
@@ -181,7 +181,8 @@ footer { display: none !important; }
 .fs-local svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- tabs: a segmented control, like the quality picker */
-.tabs > .tab-wrapper { border: 0 !important; padding: 0 !important; margin-bottom: 16px; height: auto !important; }
+/* 32px to the tab's content: Gradio 6's .tabs is no longer a flex column with its own 16px gap */
+.tabs > .tab-wrapper { border: 0 !important; padding: 0 !important; margin-bottom: 32px; height: auto !important; }
 .tabs .tab-container {
   display: inline-flex !important; width: auto !important; gap: 2px; padding: 3px; height: auto !important;
   border-radius: 999px; background: var(--fs-surface); border: 1px solid var(--fs-line);
@@ -334,6 +335,14 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
   :is(#fs-stage, .fs-stage), :is(#fs-panel, .fs-panel) { border-radius: 24px; }
   #fs-preview { height: 52vh !important; min-height: 260px; }
   #fs-preview > .empty::after { padding: 0 24px; text-align: center; }
+}
+
+/* Gradio 6 counts how many tabs fit from the bar's own width, so a bar only as wide as its tabs hides
+   one more tab each time it measures. Where the tabs don't all fit, the bar fills the row (beside the
+   "more" button) and its tabs share the spare width. */
+@media (max-width: 560px) {
+  .tabs .tab-container[role=tablist] { flex: 1 1 auto; min-width: 0; }
+  .tabs .tab-container[role=tablist] button { flex: 1 0 auto; }
 }
 
 /* Gradio measures tab widths with hidden copies; keep the pill styling off those, and theme its "more" menu */
@@ -580,7 +589,8 @@ h1.fs-brand { margin: 0 !important; font-size: 17px !important; line-height: 1.2
 .fs-settings .block:not(.fs-drop) { padding: 6px 0 !important; background: transparent !important; }
 
 /* HTML notes sit on the panel's own inset, not Gradio's extra 12px 14px */
-:is(#fs-panel, .fs-panel) .html-container.padding { padding: 0 !important; }
+/* (Gradio 6 pads every .html-container; Gradio 5 marked padded ones with a .padding class) */
+#fs-panel .html-container, .fs-panel .html-container { padding: 0 !important; }
 :is(#fs-panel, .fs-panel) .block:has(> .html-container) { padding-top: 0 !important; padding-bottom: 0 !important; }
 
 /* a switch's hint goes under its label, so it never reads as part of the switch above */

@@ -144,7 +144,7 @@ def swap_tab():
                     fake_preview = gr.Checkbox(label="Show swap in preview", value=False, elem_id="fs-fake-preview", min_width=160)
                     bt_refresh_preview = gr.Button("Refresh", variant='secondary', size='sm', elem_classes=["fs-quiet"], min_width=90)
                     bt_use_face_from_preview = gr.Button("Use face from this frame", variant='secondary', size='sm', elem_classes=["fs-quiet"], min_width=180)
-                preview_frame_num = gr.Slider(1, 1, value=1, label="Frame", info='0:00:00', step=1.0, interactive=True, elem_id="fs-frame")
+                preview_frame_num = gr.Slider(1, 2, value=1, label="Frame", info='0:00:00', step=1.0, interactive=True, elem_id="fs-frame")
                 with gr.Row(elem_id="fs-trim", equal_height=True):
                     text_frame_clip = gr.Markdown(gen_processing_text(0, 0), elem_id="fs-trim-text")
                     set_frame_start = gr.Button("Set as start", size='sm', elem_classes=["fs-quiet"], min_width=100)
@@ -981,13 +981,23 @@ def on_fps_changed(fps):
     list_files_process[selected_preview_index].fps = fps
 
 
+def frame_slider(total_frames, value=1):
+    """The Frame slider for the selected target: a video's frames, hidden for a still picture.
+
+    A still picture has one frame, and Gradio 6 refuses a slider whose minimum equals its maximum;
+    the slider had nothing to do there anyway."""
+    if total_frames > 1:
+        return gr.Slider(value=value, maximum=total_frames, info='0:00:00', visible=True)
+    return gr.Slider(value=1, maximum=2, info='0:00:00', visible=False)
+
+
 def on_destfiles_changed(destfiles):
     global selected_preview_index, list_files_process, current_video_fps
 
     if destfiles is None or len(destfiles) < 1:
         list_files_process.clear()
         selected_preview_index = 0
-        return gr.Slider(value=1, maximum=1, info='0:00:00'), ''
+        return frame_slider(1), ''
 
     # The list to process must mirror the Target box exactly: same files, same order. Appending
     # here kept files from earlier uploads, so the wrong frame counts showed and stale files were swapped.
@@ -1014,8 +1024,8 @@ def on_destfiles_changed(destfiles):
     if total_frames > 1:
         # open on the first frame with picture, not frame 1: many clips start on black
         first_frame = max(list_files_process[idx].startframe, 1) if list_files_process[idx].startframe > 0 else find_first_visible_frame(filename)
-        return gr.Slider(value=first_frame, maximum=total_frames, info='0:00:00'), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe)
-    return gr.Slider(value=1, maximum=total_frames, info='0:00:00'), ''
+        return frame_slider(total_frames, first_frame), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe)
+    return frame_slider(1), ''
 
 
 def on_destfiles_selected(evt: gr.SelectData):
@@ -1036,8 +1046,8 @@ def on_destfiles_selected(evt: gr.SelectData):
     
     if total_frames > 1:
         first_frame = list_files_process[idx].startframe if list_files_process[idx].startframe > 0 else find_first_visible_frame(filename)
-        return gr.Slider(value=first_frame, maximum=total_frames, info='0:00:00'), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe), fps
-    return gr.Slider(value=1, maximum=total_frames, info='0:00:00'), gen_processing_text(0,0), fps
+        return frame_slider(total_frames, first_frame), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe), fps
+    return frame_slider(1), gen_processing_text(0,0), fps
 
 
 def on_resultfiles_selected(evt: gr.SelectData, files):

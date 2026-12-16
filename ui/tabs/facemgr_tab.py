@@ -21,7 +21,7 @@ def facemgr_tab() -> None:
         with gr.Row(elem_classes=["fs-workspace"], equal_height=False):
             with gr.Column(scale=3, elem_classes=["fs-stage"], min_width=480):
                 videoimagefst = gr.Image(label="Video frame", show_label=False, height=520, interactive=False, visible=True, format="jpeg", elem_id="fs-sets-preview")
-                frame_num_fst = gr.Slider(1, 1, value=1, label="Frame", info='0:00:00', step=1.0, interactive=False)
+                frame_num_fst = gr.Slider(1, 2, value=1, label="Frame", info='0:00:00', step=1.0, interactive=False)
                 with gr.Row(elem_classes=["fs-tools"]):
                     fb_cutfromframe = gr.Button("Use faces from this frame", variant='secondary', size='sm', elem_classes=["fs-quiet"], interactive=False)
 
@@ -136,7 +136,8 @@ def display_video_frame(filename: str, frame_num: int, total: int=0) -> Tuple[gr
     minutes = minutes % 60
     milliseconds = (secs - int(secs)) * 1000
     timeinfo = f"{int(hours):0>2}:{int(minutes):0>2}:{int(secs):0>2}.{int(milliseconds):0>3}"
-    if total > 0:
+    # a range needs two frames or more (Gradio 6 refuses a slider from 1 to 1)
+    if total > 1:
         return gr.Image(value=util.convert_to_gradio(current_frame), interactive=True), gr.Slider(info=timeinfo, minimum=1, maximum=total, interactive=True)  
     return gr.Image(value=util.convert_to_gradio(current_frame), interactive=True), gr.Slider(info=timeinfo, interactive=True)  
 
