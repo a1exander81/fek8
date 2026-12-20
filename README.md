@@ -43,7 +43,7 @@ bash fek8.sh         # then open http://127.0.0.1:7880
 
 ## What's inside
 
-- **Photos & Video**: pick which faces to replace, trim clips, face enhancers, masking, and a before/after divider on every result.
+- **Photos & Video**: click a face in the preview to swap only that person (it stays on them as the video plays), trim clips, face enhancers, masking, and a before/after divider on every result.
 - **Live Cam**: apply a face to your webcam, optionally into a virtual camera for other apps.
 - **Face Sets**: build `.fsz` face sets from several photos of one person.
 - **Extras**: video tools (cut, join, frames, re-encode).

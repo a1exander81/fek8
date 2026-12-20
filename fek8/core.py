@@ -365,7 +365,7 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
                         util.delete_temp_frames(temp_frame_paths[0])
                     continue
                 set_progress('Swapping', unit='frames', file=os.path.basename(v.filename), file_index=index + 1, file_count=len(videofiles))
-                process_mgr.run_batch(temp_frame_paths, temp_frame_paths, fek8.globals.execution_threads)
+                process_mgr.run_batch(temp_frame_paths, temp_frame_paths, fek8.globals.execution_threads, follow=True)
                 if not fek8.globals.processing:
                     end_processing('Processing stopped!')
                     return

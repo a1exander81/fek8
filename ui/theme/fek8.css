@@ -679,3 +679,8 @@ button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }
 .fs-preset-note strong { color: var(--fs-text); font-weight: 600; }
 .fs-preset-note .fs-preset-time { margin-top: 4px !important; color: var(--fs-text-3); }
 @media (prefers-reduced-motion: reduce) { #fs-preset label, #fs-cam-preset label { transition: none; } }
+
+/* picking the face to swap by clicking it in the preview */
+#fs-preview img { cursor: crosshair; }
+#fs-pick-hint { color: var(--fs-text-3); font-size: 13px; }
+#fs-pick-hint p { margin: 0; }

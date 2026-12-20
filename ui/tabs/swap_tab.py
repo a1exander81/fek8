@@ -18,7 +18,8 @@ import gradio as gr
 import fek8.utilities as util
 import fek8.globals
 import ui.globals
-from fek8.face_util import extract_face_images, create_blank_image
+from fek8.face_util import extract_face_images, create_blank_image, get_all_faces, clamp_cut_values
+from fek8.ProcessMgr import match_picked_faces
 from fek8.capturer import get_video_frame, get_video_frame_total, get_image_frame, find_first_visible_frame
 from fek8.ProcessEntry import ProcessEntry
 from fek8.ProcessOptions import ProcessOptions
@@ -144,6 +145,7 @@ def swap_tab():
                     fake_preview = gr.Checkbox(label="Show swap in preview", value=False, elem_id="fs-fake-preview", min_width=160)
                     bt_refresh_preview = gr.Button("Refresh", variant='secondary', size='sm', elem_classes=["fs-quiet"], min_width=90)
                     bt_use_face_from_preview = gr.Button("Use face from this frame", variant='secondary', size='sm', elem_classes=["fs-quiet"], min_width=180)
+                gr.Markdown("Click a face in the preview to swap only that person. Click it again to let go.", elem_id="fs-pick-hint")
                 preview_frame_num = gr.Slider(1, 2, value=1, label="Frame", info='0:00:00', step=1.0, interactive=True, elem_id="fs-frame")
                 with gr.Row(elem_id="fs-trim", equal_height=True):
                     text_frame_clip = gr.Markdown(gen_processing_text(0, 0), elem_id="fs-trim-text")
@@ -260,7 +262,12 @@ def swap_tab():
     selected_mask_engine.change(fn=on_mask_engine_changed, inputs=[selected_mask_engine], outputs=[clip_text], show_progress='hidden')
 
     target_faces.select(on_select_target_face, None, None)
-    bt_remove_selected_target_face.click(fn=remove_selected_target_face, outputs=[target_faces])
+    bt_remove_selected_target_face.click(fn=remove_selected_target_face, outputs=[target_faces]).then(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
+    previewimage.select(fn=on_preview_face_click, inputs=[bt_destfiles, preview_frame_num, selected_face_detection, max_face_distance],
+                        outputs=[target_faces, selected_face_detection], show_progress='minimal').then(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
+    # show or hide the rings round the picked faces
+    selected_face_detection.input(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
+    max_face_distance.release(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
 
     forced_fps.change(fn=on_fps_changed, inputs=[forced_fps], show_progress='hidden')
     bt_destfiles.change(fn=on_destfiles_changed, inputs=[bt_destfiles], outputs=[preview_frame_num, text_frame_clip], show_progress='hidden').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
@@ -269,7 +276,7 @@ def swap_tab():
     resultfiles.select(fn=on_resultfiles_selected, inputs=[resultfiles], outputs=[resultimage, resultvideo, fs_compare])
 
     face_selection.select(on_select_face, None, None)
-    bt_faceselect.click(fn=on_selected_face, outputs=[input_faces, target_faces, selected_face_detection])
+    bt_faceselect.click(fn=on_selected_face, outputs=[input_faces, target_faces, selected_face_detection]).then(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
     bt_cancelfaceselect.click(fn=on_end_face_selection, outputs=[dynamic_face_selection, face_selection])
 
     bt_clear_input_faces.click(fn=on_clear_input_faces, outputs=[input_faces])
@@ -521,6 +528,81 @@ def on_use_face_from_selected(files, frame_num):
     return gr.Row(visible=True), thumbs, gr.Gallery(visible=True), gr.Dropdown(visible=True)
 
 
+PICKED_RING = (39, 216, 250)   # BGR of the flash yellow: the faces "Selected face" will swap
+
+
+def current_target_frame(files, frame_num):
+    """The untouched frame under the preview: the photo, or the video's frame at frame_num."""
+    if files is None or selected_preview_index >= len(files) or frame_num is None:
+        return None
+    filename = files[selected_preview_index].name
+    if util.is_video(filename) or filename.lower().endswith('gif'):
+        return get_video_frame(filename, frame_num)
+    return get_image_frame(filename)
+
+
+def face_at(faces, x, y):
+    """The face whose box holds the point (with a little room round it); the smallest if boxes overlap."""
+    hits = []
+    for face in faces:
+        x1, y1, x2, y2 = face.bbox
+        pad_x, pad_y = (x2 - x1) * 0.1, (y2 - y1) * 0.1
+        if x1 - pad_x <= x <= x2 + pad_x and y1 - pad_y <= y <= y2 + pad_y:
+            hits.append(((x2 - x1) * (y2 - y1), face))
+    return min(hits, key=lambda h: h[0])[1] if hits else None
+
+
+def outline_picked_faces(frame, detection, face_distance):
+    """Ring each face that 'Selected face' will swap in this frame, so you can check it stays on
+    the person you picked as you move through the video."""
+    if detection != 'Selected face' or len(fek8.globals.TARGET_FACES) < 1:
+        return frame
+    faces = get_all_faces(frame)
+    if not faces:
+        return frame
+    matches = match_picked_faces(fek8.globals.TARGET_FACES, faces, face_distance)
+    if not matches:
+        return frame
+    frame = frame.copy()
+    thickness = max(2, round(max(frame.shape[:2]) / 300))
+    for _, face in matches:
+        x1, y1, x2, y2 = face.bbox.astype(int)
+        cv2.rectangle(frame, (x1, y1), (x2, y2), PICKED_RING, thickness, cv2.LINE_AA)
+    return frame
+
+
+def on_preview_face_click(files, frame_num, detection, face_distance, evt: gr.SelectData):
+    """Clicking a face in the preview picks it as the only face to swap; clicking a picked face lets it go."""
+    if is_processing:
+        gr.Info('Wait for the swap to finish, then pick faces.')
+        return gr.skip(), gr.skip()
+    frame = current_target_frame(files, frame_num)
+    if frame is None or evt.index is None:
+        return gr.skip(), gr.skip()
+    x, y = evt.index[0], evt.index[1]
+    faces = get_all_faces(frame) or []
+    clicked = face_at(faces, x, y)
+    if clicked is None:
+        gr.Info('No face there. Click on a face in the preview.')
+        return gr.skip(), gr.skip()
+
+    already = next((i for i, face in match_picked_faces(fek8.globals.TARGET_FACES, faces, face_distance) if face is clicked), None)
+    if already is not None:
+        if detection != 'Selected face':
+            # picked before, but another mode was chosen since: go back to swapping only the picked faces
+            return gr.skip(), gr.Dropdown(value='Selected face')
+        fek8.globals.TARGET_FACES.pop(already)
+        if already < len(ui.globals.ui_target_thumbs):
+            ui.globals.ui_target_thumbs.pop(already)
+        return ui.globals.ui_target_thumbs, gr.skip()
+
+    x1, y1, x2, y2 = clicked.bbox.astype(int)
+    x1, x2, y1, y2 = clamp_cut_values(x1, x2, y1, y2, frame)
+    fek8.globals.TARGET_FACES.append(clicked)
+    ui.globals.ui_target_thumbs.append(util.convert_to_gradio(frame[y1:y2, x1:x2]))
+    return ui.globals.ui_target_thumbs, gr.Dropdown(value='Selected face')
+
+
 def on_select_face(evt: gr.SelectData):  # SelectData is a subclass of EventData
     global SELECTED_FACE_INDEX
     SELECTED_FACE_INDEX = evt.index
@@ -588,6 +670,7 @@ def on_preview_frame_changed(swap_model, frame_num, files, fake_preview, enhance
         layers = maskimage["layers"]
 
     if not fake_preview or len(fek8.globals.INPUT_FACESETS) < 1:
+        current_frame = outline_picked_faces(current_frame, detection, face_distance)
         return gr.Image(value=util.convert_to_gradio(current_frame), visible=True), gr.ImageEditor(visible=False), gr.Slider(info=timeinfo)
 
     fek8.globals.swap_mode = translate_swap_mode(detection)

@@ -13,6 +13,7 @@ import fek8.vr_util as vr
 from typing import Any, List, Callable
 from fek8.typing import Frame, Face
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import threading
 from threading import Thread, Lock
 from collections import deque
 from queue import Queue
@@ -47,6 +48,57 @@ def pick_queue(queue: Queue[str], queue_per_future: int) -> List[str]:
             queues.append(queue.get())
     return queues
 
+
+# Keeping "Selected face" on the person you picked as a video plays.
+LOCK_SLACK = 0.15     # where the picked person just was, a face may look this much less alike (a turned head)
+LOCK_JUMP = 0.85      # anywhere else, a face must be this much closer than the threshold (times the threshold)
+LOCK_NEAR = 0.3       # how much a face's box must overlap the last one to count as the same place
+LOCK_FRAMES = 8       # for how many of a worker's frames the last place is trusted
+
+
+def box_overlap(a, b) -> float:
+    """Intersection over union of two (x1, y1, x2, y2) boxes: 0 apart, 1 the same."""
+    w = min(a[2], b[2]) - max(a[0], b[0])
+    h = min(a[3], b[3]) - max(a[1], b[1])
+    if w <= 0 or h <= 0:
+        return 0.0
+    inter = w * h
+    union = (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter
+    return inter / union if union > 0 else 0.0
+
+
+def match_picked_faces(picked, faces, threshold, last_boxes=None):
+    """Pair each picked face with at most one face in the frame, and each face in the frame with at
+    most one picked face, closest pairs first, so a look-alike is never swapped as well as, or
+    instead of, the person picked. Returns (picked index, face) pairs.
+
+    last_boxes maps a picked face's index to where it was a moment ago. There, a face may look a
+    little less alike, as when the head turns; anywhere else it must look more alike, so another
+    person isn't swapped while the picked one is out of shot."""
+    pairs = []
+    for ti, tf in enumerate(picked):
+        last = last_boxes.get(ti) if last_boxes else None
+        for fi, face in enumerate(faces):
+            d = compute_cosine_distance(tf.embedding, face.embedding)
+            score = d
+            if last is None:
+                limit = threshold
+            elif box_overlap(last, face.bbox) >= LOCK_NEAR:
+                limit = threshold + LOCK_SLACK
+                score = d - LOCK_SLACK
+            else:
+                limit = threshold * LOCK_JUMP
+            if d <= limit:
+                pairs.append((score, ti, fi))
+    pairs.sort(key=lambda p: p[0])
+    used_picked, used_faces, matches = set(), set(), []
+    for _, ti, fi in pairs:
+        if ti in used_picked or fi in used_faces:
+            continue
+        used_picked.add(ti)
+        used_faces.add(fi)
+        matches.append((ti, faces[fi]))
+    return matches
 
 
 _rate_lock = Lock()
@@ -127,6 +179,31 @@ class ProcessMgr():
     def __init__(self, progress):
         if progress is not None:
             self.progress_gradio = progress
+        # where each picked face was last seen, kept per worker thread (see picked_track)
+        self.track_local = threading.local()
+        self.track_generation = 0
+        self.follow_picked = False
+
+    def start_following(self, follow:bool):
+        """Begin a new run of frames: forget where the picked faces were. Follow them from frame to
+        frame only when the frames are one video, never across separate photos."""
+        self.follow_picked = follow
+        self.track_generation += 1
+
+    def picked_track(self):
+        """This worker's record of where the picked faces were, or None when not following."""
+        if not self.follow_picked:
+            return None
+        track = self.track_local
+        if getattr(track, 'generation', None) != self.track_generation:
+            track.generation = self.track_generation
+            track.tick = 0
+            track.boxes = {}
+        return track
+
+    def forget_track(self):
+        """Drop this worker's record, as when it moves on to frames that don't follow its last ones."""
+        self.track_local.generation = None
 
     def reuseOldProcessor(self, name:str):
         for p in self.processors:
@@ -142,6 +219,7 @@ class ProcessMgr():
         self.num_frames_no_face = 0
         self.last_swapped_frame = None
         self.options = options
+        self.start_following(False)
         devicename = get_device()
 
         fek8.globals.g_desired_face_analysis=["landmark_3d_68", "landmark_2d_106","detection","recognition"]
@@ -206,7 +284,9 @@ class ProcessMgr():
 
 
 
-    def run_batch(self, source_files, target_files, threads:int = 1):
+    def run_batch(self, source_files, target_files, threads:int = 1, follow:bool = False):
+        """Process image files. follow: the files are the frames of one video, in order."""
+        self.start_following(follow)
         progress_bar_format = '{l_bar}{bar}| {n_fmt}/{total_fmt} [{elapsed}<{remaining}, {rate_fmt}{postfix}]'
         self.total_frames = len(source_files)
         self.num_threads = threads
@@ -223,6 +303,8 @@ class ProcessMgr():
 
 
     def process_frames(self, source_files: List[str], target_files: List[str], current_files, update: Callable[[], None]) -> None:
+        # a worker may be handed a stretch of frames that doesn't follow on from its last one
+        self.forget_track()
         for f in current_files:
             if not fek8.globals.processing:
                 return
@@ -312,6 +394,7 @@ class ProcessMgr():
 
 
     def run_batch_inmem(self, output_method, source_video, target_video, frame_start, frame_end, fps, threads:int = 1):
+        self.start_following(True)
         if len(self.processors) < 1:
             print("No processor defined!")
             return
@@ -432,14 +515,14 @@ class ProcessMgr():
         copyframe = frame.copy()
         copyframe = rotate_clockwise(copyframe)
         temp_frame = copyframe.copy()
-        num_swapped, temp_frame = self.swap_faces(copyframe, temp_frame)
+        num_swapped, temp_frame = self.swap_faces(copyframe, temp_frame, follow=False)
         if num_swapped > 0:
             return rotate_anticlockwise(temp_frame)
         
         copyframe = frame.copy()
         copyframe = rotate_anticlockwise(copyframe)
         temp_frame = copyframe.copy()
-        num_swapped, temp_frame = self.swap_faces(copyframe, temp_frame)
+        num_swapped, temp_frame = self.swap_faces(copyframe, temp_frame, follow=False)
         if num_swapped > 0:
             return rotate_clockwise(temp_frame)
         del copyframe
@@ -447,7 +530,8 @@ class ProcessMgr():
         
 
 
-    def swap_faces(self, frame, temp_frame):
+    def swap_faces(self, frame, temp_frame, follow=True):
+        """follow: remember where the picked faces were; off for a turned copy of the frame."""
         num_faces_found = 0
 
         if self.options.swap_mode == "first":
@@ -479,19 +563,26 @@ class ProcessMgr():
                         break
             
             elif self.options.swap_mode == "selected":
-                num_targetfaces = len(self.target_face_datas) 
-                use_index = num_targetfaces == 1
-                for i,tf in enumerate(self.target_face_datas):
-                    for face in faces:
-                        if compute_cosine_distance(tf.embedding, face.embedding) <= self.options.face_distance_threshold:
-                            if i < len(self.input_face_datas):
-                                if use_index:
-                                    temp_frame = self.process_face(self.options.selected_index, face, temp_frame)
-                                else:
-                                    temp_frame = self.process_face(i, face, temp_frame)
-                                num_faces_found += 1
-                            if not fek8.globals.vr_mode and num_faces_found == num_targetfaces:
-                                break
+                use_index = len(self.target_face_datas) == 1
+                threshold = self.options.face_distance_threshold
+                if fek8.globals.vr_mode:
+                    # a stereo frame shows each person twice, once per eye: swap every face close enough
+                    matches = [(i, face) for i, tf in enumerate(self.target_face_datas) for face in faces
+                               if compute_cosine_distance(tf.embedding, face.embedding) <= threshold]
+                else:
+                    track = self.picked_track() if follow else None
+                    last_boxes = None
+                    if track is not None:
+                        track.tick += 1
+                        last_boxes = {i: box for i, (box, seen) in track.boxes.items() if track.tick - seen <= LOCK_FRAMES}
+                    matches = match_picked_faces(self.target_face_datas, faces, threshold, last_boxes)
+                    if track is not None:
+                        for i, face in matches:
+                            track.boxes[i] = (face.bbox.copy(), track.tick)
+                for i, face in matches:
+                    if i < len(self.input_face_datas):
+                        temp_frame = self.process_face(self.options.selected_index if use_index else i, face, temp_frame)
+                        num_faces_found += 1
             elif self.options.swap_mode == "all_female" or self.options.swap_mode == "all_male":
                 gender = 'F' if self.options.swap_mode == "all_female" else 'M'
                 for face in faces:
