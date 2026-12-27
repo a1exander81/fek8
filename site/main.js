@@ -19,6 +19,52 @@
     track.scrollTo({ left: i * width(), behavior: instant || reduce.matches ? 'auto' : 'smooth' });
   }
 
+  // ---- before/after: drag the divider, or use the arrow keys on its handle
+  const cmp = document.getElementById('cmp');
+  const knob = cmp.querySelector('.cmp-knob');
+  const REST = 34; // the face is left of centre: here the new one shows
+  let pos = REST, touched = false, swept = false;
+  function setPos(p) {
+    pos = clamp(p, 0, 100);
+    cmp.style.setProperty('--pos', pos + '%');
+    cmp.dataset.edge = pos < 18 ? 'after' : pos > 82 ? 'before' : '';
+    const b = Math.round(pos);
+    knob.setAttribute('aria-valuenow', b);
+    knob.setAttribute('aria-valuetext', `${b}% before, ${100 - b}% after`);
+  }
+  // the first time the room opens, the divider sweeps once from all-before to its resting place
+  function sweep() {
+    if (swept) return;
+    swept = true;
+    if (reduce.matches || touched) return;
+    const t0 = performance.now() + 350;
+    setPos(100);
+    const step = (now) => {
+      if (touched) return;
+      const k = clamp((now - t0) / 900, 0, 1);
+      setPos(100 - (100 - REST) * (k === 1 ? 1 : 1 - Math.pow(2, -10 * k)));
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+  const follow = (e) => { const r = cmp.getBoundingClientRect(); setPos(((e.clientX - r.left) / r.width) * 100); };
+  let drag = null;
+  cmp.addEventListener('pointerdown', (e) => {
+    // on touch only the handle drags; a swipe elsewhere on the picture still moves between rooms
+    if (e.button !== 0 || (e.pointerType === 'touch' && !e.target.closest('.cmp-knob'))) return;
+    touched = true; drag = e.pointerId;
+    cmp.setPointerCapture(drag);
+    follow(e);
+  });
+  cmp.addEventListener('pointermove', (e) => { if (e.pointerId === drag) follow(e); });
+  for (const end of ['pointerup', 'pointercancel']) cmp.addEventListener(end, (e) => { if (e.pointerId === drag) drag = null; });
+  knob.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const to = { ArrowLeft: pos - 5, ArrowDown: pos - 5, ArrowRight: pos + 5, ArrowUp: pos + 5, PageDown: pos - 20, PageUp: pos + 20, Home: 0, End: 100 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault(); touched = true; setPos(to);
+  });
+
   // ---- position: fades, nav state, progress
   let ticking = false;
   function paint() {
@@ -38,6 +84,7 @@
     index = i;
     document.body.dataset.room = i;
     if (i > 0) loadViewer();
+    if (panels[i].contains(cmp)) sweep();
     navLinks.forEach((a, n) => a.setAttribute('aria-current', n === i ? 'true' : 'false'));
     prev.disabled = i === 0;
     next.disabled = i === panels.length - 1;
@@ -82,7 +129,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const t = e.target;
     // these use the arrow keys themselves: the 3D viewer turns, a long command scrolls sideways
-    if (t.closest && t.closest('input, textarea, select, [contenteditable], model-viewer, .cmd code')) return;
+    if (t.closest && t.closest('input, textarea, select, [contenteditable], model-viewer, .cmd code, .cmp-knob')) return;
     const map = { ArrowRight: 1, ArrowLeft: -1, PageDown: 1, PageUp: -1 };
     if (e.key in map) { e.preventDefault(); goTo(index + map[e.key]); }
     else if (e.key === ' ' && !(t.closest && t.closest('button, a'))) { e.preventDefault(); goTo(index + (e.shiftKey ? -1 : 1)); }
