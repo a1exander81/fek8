@@ -7,7 +7,7 @@ import gradio as gr
 from gradio.components.image import Base64ImageData
 import fek8.globals
 import ui.globals
-from fek8.hair_strands import LENGTHS, STYLES
+from fek8.hair_strands import HAIRSTYLES, LENGTHS, STYLES
 
 
 camera_frame = None
@@ -90,7 +90,8 @@ def livecam_tab():
                     cb_hair = gr.Checkbox(label="Match the photo's hair colour and texture", info="The first use of a hair setting downloads a 16 MB model", interactive=True, value=False)
                     hair_length = gr.Radio([OWN_HAIR, *LENGTHS], value=OWN_HAIR, label="Length", elem_id="fs-hair-length", info="Longer hair is drawn over your own, so it works best when yours is shorter", interactive=True)
                     with gr.Column(visible=False) as hair_more:
-                        hair_style = gr.Radio(list(STYLES), value='Wavy', label="Style", elem_id="fs-hair-style", interactive=True)
+                        hairstyle = gr.Dropdown(choices=list(HAIRSTYLES), value=HAIRSTYLES[0], label="Hairstyle", info="Your own hair stays on top. A fringe is drawn over your forehead", interactive=True)
+                        hair_style = gr.Radio(list(STYLES), value='Wavy', label="Curl", elem_id="fs-hair-style", interactive=True)
                         hair_volume = gr.Slider(0, 100, value=50, step=5, label="Volume", interactive=True)
 
                 with gr.Column(elem_classes=["fs-action"]):
@@ -103,16 +104,16 @@ def livecam_tab():
 
     # concurrency_limit=None: each page's preview is its own loop, so a new Start never waits behind
     # an old one (with Gradio's default of one at a time, a leftover preview blocked every later click)
-    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, cb_hair, hair_length, hair_style, hair_volume, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
+    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, cb_hair, hair_length, hair_style, hair_volume, hairstyle, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
-def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, length, style, volume, cam, reso):
+def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, length, style, volume, hairstyle, cam, reso):
     from fek8 import hair, virtualcam
     global _viewers
 
     if not virtualcam.is_running():
-        long_hair = None if length == OWN_HAIR else (length, style, volume / 100)
+        long_hair = None if length == OWN_HAIR else (length, style, volume / 100, hairstyle)
         if (match_hair or long_hair) and not os.path.exists(hair.model_path()):
             gr.Info("Downloading the hair model (16 MB). This happens only once. The camera starts when it's done.")
         live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])

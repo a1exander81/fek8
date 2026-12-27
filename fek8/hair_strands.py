@@ -14,17 +14,23 @@ import numpy as np
 
 from fek8.hair import LEVELS
 
-LENGTHS = {'Shoulder': 5.2, 'Long': 8.5, 'Very long': 11.0}
+LENGTHS = {'Chin': 3.7, 'Shoulder': 5.2, 'Long': 8.5, 'Very long': 11.0}
 STYLES = {
     'Straight': dict(wave=0.0, turns=0.5, curl=0.0, volume=0.8, gather=0.55),
     'Wavy': dict(wave=0.17, turns=0.36, curl=0.0, volume=1.1, gather=0.62),
     'Curly': dict(wave=0.2, turns=0.62, curl=1.0, volume=1.5, gather=0.93),
 }
+# how it is cut or tied; the person's own hair stays on top in all of them
+HAIRSTYLES = ('Loose', 'Layered', 'Curtain fringe', 'Full fringe', 'Side ponytail', 'Pigtails', 'Braids')
+TIED = {'Side ponytail': (1,), 'Pigtails': (-1, 1), 'Braids': (-1, 1)}      # the sides that have a tail
+COMBED = 14                     # steps of a tied strand from its root to the tie
+FRINGE = 2600                   # extra strands for a fringe
 
 STRANDS, STEPS = 14000, 44
 ROWS = np.arange(-1.6, 1.61, 0.2)  # heights at which the person's own hair is measured, to fit the strands to it
 TEMPLE = 0.95                   # nearer the middle than this the strands are left where they are, beside the face
 SKULL, SKULL_SIZE = np.array([0, -0.35, -1.15]), np.array([1.25, 1.45, 1.6])
+NECK, NECK_SIZE = np.array([0, 2.1, -1.35]), np.array([0.78, 1.3, 0.75])
 FACE, FACE_SIZE = np.array([0, 0.45, -1.0]), np.array([0.98, 1.45, 0.95])
 MAX_DRAW_HEIGHT = 1440          # strands are drawn at twice the picture's size, up to this, then scaled down
 KEEP_WITHOUT_FACE = 4           # pictures to keep the hair up when the face isn't found, so it doesn't blink
@@ -42,8 +48,9 @@ def _ramp(a, b, x):
     return t * t * (3 - 2 * t)
 
 
-def grow(length, wave, turns, curl, volume, gather, parting=0.12, seed=3):
-    """The strands: points (strand, step, xyz), and what the shader needs to know about each strand."""
+def grow(length, wave, turns, curl, volume, gather, hairstyle='Loose', parting=0.12, seed=3):
+    """The strands: points (strand, step, xyz), and for each strand how far out it lies (0-1), its tone, the lock it
+    belongs to, and whether it is part of a fringe. Also the leading strand of each lock."""
     rng = np.random.default_rng(seed)
     # roots all over the scalp, down to a hairline that is high at the forehead and low at the back
     root = _unit(rng.normal(size=(STRANDS * 4, 3)))
@@ -58,6 +65,8 @@ def grow(length, wave, turns, curl, volume, gather, parting=0.12, seed=3):
     away = _unit(root / SKULL_SIZE)
     heading = _unit(np.stack([side, np.full(n, -0.05), np.where(root[:, 2] > 0, -0.25, -0.1)], 1) + away * 0.7)
     step = (length * (1 - 0.22 * rng.random(n) ** 2) * (1 + 0.03 * rng.normal(size=n)) / STEPS)[:, None]
+    if hairstyle == 'Layered':      # shortest round the face, longest at the back
+        step *= np.interp(root[:, 2], [-0.5, 0.6], [1, 0.5])[:, None] * (1 - 0.25 * rng.random((n, 1)))
     points = np.empty((n, STEPS + 1, 3))
     points[:, 0] = point
     for k in range(STEPS):
@@ -77,11 +86,16 @@ def grow(length, wave, turns, curl, volume, gather, parting=0.12, seed=3):
         point = ahead
         points[:, k + 1] = point
 
+    if hairstyle in TIED:
+        shade = _tie(points, step, length, hairstyle, rng)
+        gather, wave = (0, 0) if hairstyle == 'Braids' else (gather * 0.3, wave * 0.5)
+
     # locks: strands gather round a leader on their side of the parting, and wave together
     locks = 220
     leader = rng.choice(n, locks, replace=False)
     apart = ((points[:, 0, None] - points[None, leader, 0]) ** 2).sum(-1) + (side[:, None] != side[leader][None]) * 9
     lock = apart.argmin(1)
+    from_leader = np.sqrt(apart.min(1))
     along = np.linspace(0, 1, STEPS + 1)[None, :, None]
     points += (points[leader][lock] - points) * gather * _ramp(0.15, 0.9, along) * (0.6 + 0.4 * rng.random((n, 1, 1)))
     if wave:
@@ -94,24 +108,100 @@ def grow(length, wave, turns, curl, volume, gather, parting=0.12, seed=3):
         points[..., 1] += size * np.sin(angle * 2 + 1) * 0.12
         points[..., 2] += size * np.cos(angle) * (0.5 + curl)
     # no two locks fall quite alike, and a few hairs stray
-    points[..., 0] += (rng.normal(size=locks) * 0.12)[lock][:, None] * _ramp(0.1, 0.8, along[..., 0])
-    stray = np.where(rng.random(n) < 0.07, 0.045, 0.008)[:, None, None] * min(1, length / 8.5) ** 1.5
+    tidy = 0.3 if hairstyle in TIED else 1.0
+    points[..., 0] += tidy * (rng.normal(size=locks) * 0.12)[lock][:, None] * _ramp(0.1, 0.8, along[..., 0])
+    stray = np.where(rng.random(n) < 0.07, 0.045, 0.008)[:, None, None] * np.minimum(1, step[:, None] * STEPS / 8.5) ** 1.5 * tidy
     bends = rng.normal(size=points.shape)
     bends[:, 1:-1] = (bends[:, :-2] + bends[:, 1:-1] + bends[:, 2:]) / 1.7      # bends, not corners
     drift = np.cumsum(bends * stray, 1) * along
     drift[..., 0] = side[:, None] * np.maximum(drift[..., 0] * side[:, None], -0.06)       # outwards, not across the face
     points += drift
     # and some stand off from the rest, so the outline isn't a clean cut
-    points[..., 0] += (side * np.where(rng.random(n) < 0.05, rng.random(n) ** 2 * 0.4, 0))[:, None] * _ramp(0.12, 0.6, along[..., 0])
+    points[..., 0] += (side * np.where(rng.random(n) < 0.05, rng.random(n) ** 2 * 0.4 * tidy, 0))[:, None] * _ramp(0.12, 0.6, along[..., 0])
 
     tone = rng.normal(size=n) * 0.10 + (rng.normal(size=locks) * 0.12)[lock]
-    return points, outer, tone
+    # between the locks it is darker than on top of them
+    spread = np.array([np.percentile(from_leader[lock == i], 80) if (lock == i).any() else 1 for i in range(locks)])
+    tone -= 0.13 * _ramp(0.35, 1.1, from_leader / np.maximum(spread[lock], 1e-3))
+    tone = tone[:, None] + (shade if hairstyle in TIED else np.zeros((n, STEPS + 1)))
+    fringe = np.zeros(n)
+    if 'fringe' in hairstyle:
+        extra, extra_tone = _fringe(hairstyle, volume, rng)
+        near = ((extra[:, 0, None] - points[None, leader, 0]) ** 2).sum(-1).argmin(1)
+        points, outer = np.concatenate([points, extra]), np.concatenate([outer, rng.random(FRINGE) * 0.7])
+        tone, lock, fringe = np.concatenate([tone, np.repeat(extra_tone[:, None], STEPS + 1, 1)]), np.concatenate([lock, near]), np.concatenate([fringe, np.ones(FRINGE)])
+    return points, outer, tone, lock, fringe, leader
+
+
+def _tie(points, step, length, hairstyle, rng):
+    """Comb the strands back to a tie behind the jaw, and let them fall from there in front of the shoulder.
+    Returns how much lighter or darker each point is."""
+    n = len(points)
+    sides = TIED[hairstyle]
+    side = np.where(points[:, 0, 0] > 0, 1.0, -1.0) if len(sides) == 2 else np.full(n, float(sides[0]))
+    tie = np.stack([side * 0.86, np.full(n, 1.3), np.full(n, -1.25)], 1)
+    root = (points[:, 0] - SKULL) / SKULL_SIZE
+    goal = (tie - SKULL) / SKULL_SIZE
+    # the way round the head, 0 at the back: strands go round the back, never across the face
+    turn, end = np.arctan2(root[:, 0], -root[:, 2]), np.arctan2(goal[:, 0], -goal[:, 2])
+    shade = np.zeros((n, STEPS + 1))
+    combed = COMBED
+    around, away = rng.random(n) * 2 * np.pi, np.sqrt(rng.random(n))
+    third = rng.integers(0, 3, n)
+    for k in range(STEPS + 1):
+        if k <= combed:
+            t = k / combed
+            at = turn + (end - turn) * t ** 0.6
+            height = root[:, 1] + (goal[:, 1] - root[:, 1]) * t ** 1.5
+            wide = np.sqrt(np.maximum(1 - height ** 2, np.where(height > 0, 0.6, 0))) * (1.03 + 0.05 * away)
+            here = SKULL + np.stack([np.sin(at) * wide, height * 1.02, -np.cos(at) * wide], 1) * SKULL_SIZE
+            points[:, k] = here + (tie - here) * _ramp(0.75, 1, t)
+        else:
+            t = (k - combed) / (STEPS - combed)
+            down = t * (length * 0.62) * (step[:, 0] * STEPS / length)
+            thick = 0.07 + 0.21 * _ramp(0, 0.25, t) * (1 - 0.65 * t)
+            x, z = np.cos(around) * away * thick, np.sin(around) * away * thick
+            if hairstyle == 'Braids':
+                # three parts that cross over each other; the one underneath is in shadow
+                cross = down * 4.2 + third * 2 * np.pi / 3
+                even = 1 - 0.35 * t
+                x = np.cos(around) * away * 0.12 * even + 0.15 * even * np.sin(cross) * _ramp(0, 0.1, t)
+                z = np.sin(around) * away * 0.10 * even + 0.13 * even * np.sin(2 * cross) * _ramp(0, 0.1, t)
+                shade[:, k] = 0.16 * np.sin(2 * cross) + 0.10 * (np.sin(around) - 0.5) - 0.12 * away
+            # out of the tie and forward over the shoulder
+            points[:, k] = np.stack([tie[:, 0] + side * 0.36 * _ramp(0, 0.22, t) + x, tie[:, 1] + down, tie[:, 2] + 1.25 * _ramp(0.03, 0.35, t) + z], 1)
+    return shade
+
+
+def _fringe(hairstyle, volume, rng):
+    """Strands over the forehead, from inside the hair on top."""
+    t = np.linspace(0, 1, STEPS + 1)[None]
+    bunch = rng.integers(0, 34, FRINGE)
+    offset, reach, shade = rng.normal(size=34), rng.normal(size=34), rng.normal(size=34)
+    start = rng.uniform(-1, 1, FRINGE)[:, None]
+    if hairstyle == 'Full fringe':
+        x = start * (0.62 + 0.36 * t) + (offset[bunch] * 0.05)[:, None] * t
+        end = -0.33 + 0.16 * start[:, 0] ** 2 + reach[bunch] * 0.06 + rng.normal(size=FRINGE) * 0.05
+    else:
+        side = np.where(start > 0, 1.0, -1.0)
+        part = np.abs(start)
+        # from the middle outwards, past the eyes to the cheekbones
+        sweep = np.exp(offset[bunch] * 0.22 + rng.normal(size=FRINGE) * 0.12)[:, None]
+        x = side * (0.04 + 0.75 * part * t ** 0.5 + (1.12 - 0.75 * part) * _ramp(0.05, 1.0, t) ** (1.1 * sweep))
+        end = 0.15 + 0.8 * part[:, 0] + reach[bunch] * 0.12 + rng.normal(size=FRINGE) * 0.10
+    y = -1.5 + (end[:, None] + 1.5) * t
+    def surface(centre, size):
+        inside = 1 - ((x - centre[0]) / size[0] / 1.05) ** 2 - ((y - centre[1]) / size[1] / 1.05) ** 2
+        return centre[2] + size[2] * np.sqrt(np.maximum(inside, 0))
+    z = np.maximum(surface(SKULL, SKULL_SIZE), surface(FACE, FACE_SIZE)) + 0.06 + (0.05 + 0.1 * volume) * np.sin(np.pi * t) * rng.random((FRINGE, 1)) + 0.02
+    return np.stack([x, y, z], -1), rng.normal(size=FRINGE) * 0.10 + shade[bunch] * 0.11 + 0.07
 
 
 VERTEX = '''
 #version 330
-in vec3 point; in vec3 hang; in vec3 along; in vec2 strand; in float loose; in float ending;
-uniform mat3 head; uniform mat3 upright; uniform vec2 eyes; uniform float unit; uniform vec2 size; uniform vec2 swing; uniform float own_hair;
+in vec3 point; in vec3 hang; in vec3 along; in vec2 strand; in float fringe; in float ending; in vec3 lock;
+uniform mat3 head; uniform mat3 upright; uniform vec2 eyes; uniform float unit; uniform vec2 size; uniform float own_hair; uniform float follow;
+uniform sampler2D moved; uniform sampler2D there;
 uniform mat2 roll; uniform vec2 fit[17]; uniform vec2 widest[17];
 out float level; out float solid;
 void main() {
@@ -122,17 +212,28 @@ void main() {
     float row = clamp((q.y + 1.6) / .2, 0., 15.999); int i = int(row);
     vec2 moves = mix(fit[i], fit[i + 1], fract(row)), edges = mix(widest[i], widest[i + 1], fract(row));
     float move = q.x < 0. ? moves.x : moves.y, edge = q.x < 0. ? edges.x : edges.y;
-    q.x += sign(q.x) * move * clamp((abs(q.x) - .95) / max(edge - .95, .05), 0., 1.) * (1. - .6 * smoothstep(1.6, 5., q.y));
-    p.xy = roll * q + swing * loose;
-    vec3 t = normalize(mix(head * along, upright * along, step(0.001, length(point - hang))));
+    q.x += sign(q.x) * move * clamp((abs(q.x) - .95) / max(edge - .95, .05), 0., 1.) * (1. - .6 * smoothstep(1.6, 5., q.y)) * follow * (1. - fringe);
+    p.xy = roll * q;
+    // move with the lock it belongs to, and a little with the one beside it
+    vec3 shift = mix(texture(moved, vec2(lock.z, lock.x)).xyz, texture(moved, vec2(lock.z, lock.y)).xyz, .3);
+    vec3 next = mix(texture(moved, vec2(lock.z + .03, lock.x)).xyz, texture(moved, vec2(lock.z + .03, lock.y)).xyz, .3);
+    float stirs = mix(1., .16 * lock.z * lock.z, fringe);      // a fringe is short: it only stirs
+    shift *= stirs; next *= stirs;
+    p += shift;
+    vec3 t = normalize(mix(head * along, upright * along, step(0.001, length(point - hang))) + (next - shift) * 3.);
     vec3 light = normalize(vec3(-.45, -.30, .84)), half_way = normalize(light + vec3(0, 0, 1));
     float across = sqrt(max(0., 1. - pow(dot(t, light), 2.))), shine = sqrt(max(0., 1. - pow(dot(t, half_way), 2.)));
     float outer = strand.x;
     level = .13 + .40 * across * (.45 + .55 * outer) + .32 * (pow(shine, 14.) * .45 + pow(shine, 70.) * .75) * (.5 + .5 * outer)
           + strand.y + .05 * sin(point.y * 1.7 + strand.y * 40.) - .16 * smoothstep(.6, 2.6, point.y) * (1. - outer) - .12 * smoothstep(-.9, -2.2, point.z);
     // the top layer is thin, tips thin out, and where there is real hair on top the strands only start below it
-    solid = (1. - .55 * smoothstep(.7, 1., outer)) * (1. - ending) * mix(1., smoothstep(-.95, -.05, point.y), own_hair);
-    gl_Position = vec4((eyes + p.xy * unit) / size * 2. - 1., -p.z / 20., 1);
+    solid = (1. - .55 * smoothstep(.7, 1., outer)) * (1. - ending) * mix(1., smoothstep(-.95, -.05, point.y), own_hair * (1. - fringe)) * mix(1., smoothstep(-1.4, -1., point.y), fringe * own_hair);
+    // at the top of the head only on the hair that is there, so none of them starts in mid-air
+    vec2 at = (eyes + p.xy * unit) / size;
+    solid *= 1. - own_hair * (1. - fringe) * (1. - smoothstep(-.8, -.3, q.y)) * (1. - texture(there, at).r);
+    // tied hair goes behind the ear
+    solid *= 1. - own_hair * (1. - follow) * (1. - fringe) * (1. - smoothstep(.30, .36, lock.z)) * smoothstep(-.7, -.3, point.y);
+    gl_Position = vec4(at * 2. - 1., -p.z / 20., 1);
 }'''
 FRAGMENT = '''
 #version 330
@@ -183,16 +284,90 @@ def _ball(rows=24, columns=32):
     return points, np.stack([i, i + 1, i + w, i + 1, i + w + 1, i + w], 1)
 
 
+NODES = 15                      # points along each lock that are simulated
+
+
+class Motion:
+    """How the locks move. Each is a chain of points with weight: its root goes with the head, the rest is pulled along,
+    keeps its length, swings past and comes to rest, and stays outside the head. No two locks are equally stiff.
+
+    Positions are in head-sized units, x and y as in the picture. shift is how far each point is from where it would
+    hang if the head had never moved."""
+
+    STEP = 1 / 45
+
+    def __init__(self, points, hang, seed=7):
+        rng = np.random.default_rng(seed)
+        at = np.linspace(0, STEPS, NODES).round().astype(int)
+        self.points, self.hang = points[:, at], hang[:, at]
+        self.lengths = np.linalg.norm(np.diff(self.points, axis=1), axis=-1)
+        n = len(points)
+        run = np.concatenate([np.zeros((n, 1)), np.cumsum(self.lengths, 1)], 1)
+        free = _ramp(0.2, 1.4, self.points[..., 1])         # on the head hair hardly moves by itself
+        # pull back to the way it hangs (weaker towards the tips), and drag of the air
+        self.pull = (900 * (1 - free) + free * (15 + 80 * np.exp(-run / 3.2)) * rng.uniform(0.7, 1.35, (n, 1)))[..., None]
+        self.drag = (30 * (1 - free) + free * rng.uniform(2.6, 4.4, (n, 1)))[..., None]
+        self.free = free[..., None]
+        self.phase = rng.uniform(0, 2 * np.pi, (n, 1))
+        self.shift = np.zeros((n, NODES, 3))
+        self.now = self.last = self.where = self.speed = None
+
+    def settle(self):
+        """Forget the movement so far: a new face, or one that was lost for a while."""
+        self.where = None
+
+    def _rest(self, base, pose):
+        upright = rotation(0, pose[1] * 0.8, 0)
+        return self.hang @ rotation(*pose).T + (self.points - self.hang) @ upright.T + [*base, 0]
+
+    def follow(self, base, pose, now):
+        base, pose = np.asarray(base, float), np.asarray(pose, float)
+        time = 0 if self.where is None else now - self.now
+        if self.where is None or not 0 <= time < 1.5 or np.linalg.norm(base - self.last[0]) > 4:
+            self.where, self.speed = self._rest(base, pose), np.zeros_like(self.points)
+            time = 0
+        else:
+            parts = int(np.ceil(time / self.STEP))
+            before, after = self._rest(*self.last), self._rest(base, pose)
+            turns = rotation(*((pose + self.last[1]) / 2))
+            for i in range(parts):
+                self._advance(before + (after - before) * ((i + 1) / parts), time / parts,
+                              self.last[0] + (base - self.last[0]) * ((i + 1) / parts), turns, now + i * self.STEP)
+        self.now, self.last = now, (base, pose)
+        self.shift = self.where - self._rest(base, pose)
+
+    def _advance(self, rest, dt, base, turn, clock):
+        # a breath of air, so hair at rest isn't frozen
+        air = 0.35 * np.sin(clock * 1.1 + self.phase) + 0.25 * np.sin(clock * 2.3 + self.phase * 1.7)
+        force = (rest - self.where) * self.pull
+        force[..., 0] += air * self.free[..., 0]
+        old = self.where
+        speed = (self.speed + force * dt) / (1 + self.drag * dt)
+        where = old + speed * dt
+        where[:, 0] = rest[:, 0]
+        for k in range(1, NODES):           # keep every piece as long as it is
+            piece = where[:, k] - where[:, k - 1]
+            where[:, k] = where[:, k - 1] + piece * (self.lengths[:, k - 1] / np.maximum(np.linalg.norm(piece, axis=1), 1e-6))[:, None]
+        for centre, size in ((SKULL, SKULL_SIZE), (FACE, FACE_SIZE)):
+            inside = ((where - [*base, 0]) @ turn - centre) / size
+            far = np.linalg.norm(inside, axis=-1, keepdims=True)
+            limit = np.minimum(1.0, np.linalg.norm(((rest - [*base, 0]) @ turn - centre) / size, axis=-1, keepdims=True))
+            where = np.where(far < limit, (centre + inside / np.maximum(far, 1e-6) * limit * size) @ turn.T + [*base, 0], where)
+        self.speed = np.clip((where - old) / dt, -25, 25)
+        self.where = where
+
+
 class LongHair:
     """Draws one hairstyle. Everything here has to be called from the thread that made it (an OpenGL rule)."""
 
-    def __init__(self, length, style, volume=0.5):
+    def __init__(self, length, style, volume=0.5, hairstyle='Loose'):
         import moderngl     # only needed for long hair, so the rest of fek8 runs without it
 
         self.gl = moderngl
         self.head = None            # smoothed eyes, unit and pose of the last picture
         self.missed = 0
-        self.hang_at = self.hang_speed = self.last_time = None
+        self.last_time = None
+        self.tied = hairstyle in TIED
         self.buffers = None
         self.scene = None           # smoothed softness, grain, light and own-hair cover
         self.fit = None             # smoothed: how far to move the strands to meet the own hair
@@ -200,26 +375,33 @@ class LongHair:
         self.volume = volume
         shape = dict(STYLES[style])
         shape['volume'] *= 0.4 + 1.2 * volume
-        points, outer, tone = grow(LENGTHS[length], **shape)
+        points, outer, tone, lock, fringe, leader = grow(LENGTHS[length], hairstyle=hairstyle, **shape)
 
         n = len(points)
         self.sample = slice(0, 1200), slice(0, 26)
         along = _unit(np.gradient(points, axis=1))
         # from where a strand leaves the head it hangs from that point; before it, it moves with the head
         leaves = np.argmax(points[..., 1] > 0.3, axis=1)
-        leaves[points[:, -1, 1] <= 0.3] = STEPS
+        leaves[(points[:, -1, 1] <= 0.3) | (fringe > 0)] = STEPS
         free = np.arange(STEPS + 1)[None] > leaves[:, None]
         hang = np.where(free[..., None], points[np.arange(n), leaves][:, None], points)
         self.some_points, self.some_hang = points[self.sample], hang[self.sample]
-        loose = np.clip((points[..., 1] - hang[..., 1]) / 6, 0, 1.6) ** 1.4
-        strand = np.broadcast_to(np.stack([outer, tone], -1)[:, None], (n, STEPS + 1, 2))
+        self.motion = Motion(points[leader], hang[leader])
+        # each strand moves with its own lock and the next nearest, on the same side
+        apart = ((points[:, 6, None] - points[None, leader, 6]) ** 2).sum(-1) + (points[:, 10, None, 0] * points[None, leader, 10, 0] < 0) * 9
+        apart[np.arange(n), lock] = 1e6
+        steps = np.broadcast_to((np.arange(STEPS + 1) + 0.5) / (STEPS + 1), (n, STEPS + 1))
+        rows = (np.stack([lock, apart.argmin(1)], -1) + 0.5) / len(leader)
+        moves = np.concatenate([np.broadcast_to(rows[:, None], (n, STEPS + 1, 2)), steps[..., None]], -1)
+        of_fringe = np.broadcast_to(fringe[:, None, None], (n, STEPS + 1, 1))
+        strand = np.stack([np.repeat(outer[:, None], STEPS + 1, 1), tone], -1)
         tips = 1 - np.random.default_rng(4).random((n, 1)) * 0.5      # where each strand starts to thin out
         ending = 0.9 * _ramp(0, 1, (np.linspace(0, 1, STEPS + 1)[None] - tips) / np.maximum(1 - tips, 0.05))
-        data = np.concatenate([points, hang, along, strand, loose[..., None], ending[..., None]], -1).astype('f4')
+        data = np.concatenate([points, hang, along, strand, of_fringe, ending[..., None], moves], -1).astype('f4')
 
         start = np.arange(n)[:, None] * (STEPS + 1) + np.arange(STEPS)
         lines = np.stack([start, start + 1], -1).astype('i4')
-        behind = points[:, -1, 2] < SKULL[2] - 0.1
+        behind = (points[:, -1, 2] < SKULL[2] - 0.1) & (fringe == 0)
         ball, faces = _ball()
 
         self.ctx = ctx = moderngl.create_context(standalone=True)
@@ -227,12 +409,18 @@ class LongHair:
         self.solid = ctx.program(vertex_shader=SOLID_VERTEX, fragment_shader=SOLID_FRAGMENT)
         self.shrink = ctx.program(vertex_shader=SHRINK_VERTEX, fragment_shader=SHRINK_FRAGMENT)
         vertices = ctx.buffer(data.tobytes())
-        layout = [(vertices, '3f 3f 3f 2f 1f 1f', 'point', 'hang', 'along', 'strand', 'loose', 'ending')]
-        self.back, self.front = (ctx.vertex_array(self.program, layout, ctx.buffer(lines[mask].tobytes())) for mask in (behind, ~behind))
+        layout = [(vertices, '3f 3f 3f 2f 1f 1f 3f', 'point', 'hang', 'along', 'strand', 'fringe', 'ending', 'lock')]
+        self.back, self.front = (ctx.vertex_array(self.program, layout, ctx.buffer(lines[mask].tobytes())) if mask.any() else None for mask in (behind, ~behind))
         self.ball = ctx.vertex_array(self.solid, [(ctx.buffer(ball.astype('f4').tobytes()), '3f', 'point')], ctx.buffer(faces.astype('i4').tobytes()))
         self.screen = ctx.vertex_array(self.shrink, [(ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], 'f4').tobytes()), '2f', 'point')])
         self.colours = ctx.texture((256, 1), 3, alignment=1)
         self.colours.repeat_x = False
+        self.moved = ctx.texture((NODES, len(leader)), 3, dtype='f4')
+        self.there = ctx.texture((256, 256), 1, dtype='f4')
+        for texture in (self.moved, self.there):
+            texture.repeat_x = texture.repeat_y = False
+            texture.filter = (moderngl.LINEAR, moderngl.LINEAR)
+        self.program['colours'], self.program['moved'], self.program['there'] = 0, 1, 2
 
     def close(self):
         self.ctx.release()
@@ -249,6 +437,13 @@ class LongHair:
         if self.scene is None:
             return frame
         self._fit(classes, (w, h), eyes, unit, pose)
+        self.motion.follow(eyes / unit, pose, now)
+        cells = len(classes)
+        x, y = np.meshgrid(((np.arange(cells) + 0.5) * w / cells - eyes[0]) / unit, ((np.arange(cells) + 0.5) * h / cells - eyes[1]) / unit)
+        roll = np.radians(pose[2])
+        across = np.abs(x * np.cos(roll) + y * np.sin(roll))
+        there = np.clip(classes[..., 1] + classes[..., 3] * _ramp(0.9, 1.1, across), 0, 1).astype('f4')
+        self.there.write(cv2.GaussianBlur(cv2.resize(there, (256, 256)), (0, 0), 1.0).tobytes())
         back, front = self._render(w, h, eyes, unit, pose, look)
 
         def full(a):
@@ -259,16 +454,9 @@ class LongHair:
         gap[chin:] = np.minimum.accumulate(gap[chin:], axis=0)
         behind_person = full(cv2.dilate(gap, np.ones((3, 3))))      # up to the neck, with no sliver of background left
         in_front = 1 - _hands(classes, eyes, unit, (w, h))
-        # at the top of the head the strands only show on the hair that is there, so none of them starts in mid-air
-        cells = len(classes)
-        x, y = np.meshgrid(((np.arange(cells) + 0.5) * w / cells - eyes[0]) / unit, ((np.arange(cells) + 0.5) * h / cells - eyes[1]) / unit)
-        roll = np.radians(pose[2])
-        down = y * np.cos(roll) - x * np.sin(roll)
-        across = np.abs(x * np.cos(roll) + y * np.sin(roll))
-        there = cv2.GaussianBlur(np.clip(classes[..., 1] + classes[..., 3] * _ramp(0.9, 1.1, across), 0, 1).astype(np.float32), (0, 0), 1.0)
-        started = 1 - self.scene['own_hair'] * (1 - _ramp(-0.8, -0.3, down)) * (1 - there)
-        in_front = full(in_front * started)
-        frame = _over(frame, back, behind_person * full(started))
+        in_front = full(in_front)
+        if back is not None:
+            frame = _over(frame, back, behind_person)
 
         # a soft shadow of the front hair on the face and clothes, but not on the hair that is already there
         cover = cv2.resize(front[..., 3], (w // 4, h // 4), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
@@ -354,21 +542,13 @@ class LongHair:
         unit = max(np.linalg.norm(points[1] - points[0]) / max(0.6, np.cos(np.radians(pose[1]))),
                    np.linalg.norm((points[3] + points[4]) / 2 - eyes) * 0.9)
         if self.head is None or self.missed > KEEP_WITHOUT_FACE:
-            self.hang_at, self.hang_speed = eyes / unit, np.zeros(2)
+            self.motion.settle()
         else:
             # small changes are mostly noise in the measurement; big ones are the head moving
             old_eyes, old_unit, old_pose = self.head
             keep = 0.5 * np.clip(1 - np.linalg.norm(eyes - old_eyes) / (unit * 0.08), 0, 1)
             eyes, unit = eyes + (old_eyes - eyes) * keep, unit + (old_unit - unit) * max(keep, 0.3)
             pose = pose + (old_pose - pose) * 0.5 * np.clip(1 - np.abs(pose - old_pose).max() / 6, 0, 1)
-            # the ends follow the head like a weight on a spring
-            here, before = eyes / unit, old_eyes / old_unit
-            time = min(0.5, max(0.0, now - self.last_time))
-            parts = max(1, int(np.ceil(time / 0.01)))
-            for i in range(parts):
-                target = before + (here - before) * (i + 1) / parts
-                self.hang_speed += ((target - self.hang_at) * 60 - self.hang_speed * 9) * time / parts
-                self.hang_at = self.hang_at + self.hang_speed * time / parts
         self.head, self.last_time, self.missed = (eyes, unit, pose), now, 0
         return True
 
@@ -390,12 +570,12 @@ class LongHair:
         self.colours.write(bgr.tobytes())
 
         head = rotation(*pose)
-        offset = np.clip(self.hang_at - eyes / unit, -1.2, 1.2) * [1, 0.35]
         for program in (self.program, self.solid):
             program['head'].write(head.T.astype('f4').tobytes())
             program['eyes'], program['unit'], program['size'] = tuple(eyes), unit, (w, h)
         self.program['upright'].write(rotation(0, pose[1] * 0.8, 0).T.astype('f4').tobytes())
-        self.program['swing'] = tuple(offset)
+        self.program['follow'] = 0.0 if self.tied else 1.0
+        self.moved.write(self.motion.shift.astype('f4').tobytes())
         self.program['own_hair'] = self.scene['own_hair']
         self.program['roll'].write(rotation(0, 0, pose[2])[:2, :2].T.astype('f4').tobytes())
         self.program['fit'].write(self.fit[0].astype('f4').tobytes())
@@ -408,16 +588,21 @@ class LongHair:
 
         layers = []
         for strands in (self.back, self.front):
+            if strands is None:         # nothing hangs behind the head when it is tied
+                layers.append(None)
+                continue
             drawing.use()
             drawing.clear()
             ctx.enable(gl.DEPTH_TEST)
             # the head itself, invisible: hides the strands on its far side
             drawing.color_mask = (False,) * 4
-            for centre, radii in ((SKULL, SKULL_SIZE * 0.97), (FACE, FACE_SIZE)):
+            for centre, radii in ((SKULL, SKULL_SIZE * 0.97), (FACE, FACE_SIZE)) + (((NECK, NECK_SIZE),) if self.tied else ()):
                 self.solid['centre'], self.solid['radii'] = tuple(centre), tuple(radii)
                 self.ball.render()
             drawing.color_mask = (True,) * 4
-            self.colours.use()
+            self.colours.use(0)
+            self.moved.use(1)
+            self.there.use(2)
             ctx.enable_direct(ALPHA_TO_COVERAGE)
             ctx.enable_direct(ALPHA_TO_ONE)
             strands.render(gl.LINES)
@@ -426,7 +611,7 @@ class LongHair:
             ctx.copy_framebuffer(resolved, drawing)
             small.use()
             ctx.disable(gl.DEPTH_TEST)
-            smooth.use()
+            smooth.use(0)
             self.screen.render(gl.TRIANGLE_STRIP)
             layers.append(np.frombuffer(small.read(components=4), np.uint8).reshape(h, w, 4))
         return layers
