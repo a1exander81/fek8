@@ -29,6 +29,7 @@
       p.style.setProperty('--s', s.toFixed(4));
       p.style.setProperty('--d', Math.abs(s).toFixed(4));
     });
+    assemble();
     const max = (panels.length - 1) * w;
     progress.style.width = (max > 0 ? (x / max) * 100 : 0) + '%';
     const now = clamp(Math.round(x / w), 0, panels.length - 1);
@@ -108,6 +109,43 @@
     model.addEventListener('focusin', () => model.classList.toggle('is-key-focus', keyboard));
     model.addEventListener('focusout', () => model.classList.remove('is-key-focus'));
   }
+  // its three parts come together as the room arrives and drift apart as it leaves: the model carries an
+  // "assemble" animation, 0 s apart to 1 s together, and the scroll position sets the time in it.
+  // "assemble-narrow" keeps the parts closer, so a phone's square stage doesn't cut them off
+  const modelRoom = panels.findIndex((p) => p.contains(model));
+  let partsReady = false, partsAt = 1, partsRaf = 0, partsLast = 0;
+  function assemble() {
+    if (!partsReady || partsRaf) return;
+    partsLast = performance.now();
+    partsRaf = requestAnimationFrame(moveParts);
+  }
+  function partsGoal() {
+    const away = Math.abs(modelRoom - track.scrollLeft / width());
+    return reduce.matches ? 1 : clamp((0.7 - away) / 0.6, 0, 1);
+  }
+  function moveParts(now) {
+    const goal = partsGoal();
+    // follow a little behind the scroll, so the parts click together just after the room stops
+    partsAt += (goal - partsAt) * (1 - Math.exp(-Math.max(0, now - partsLast) / 200));
+    partsLast = now;
+    const done = Math.abs(goal - partsAt) < 0.002;
+    if (done) partsAt = goal;
+    model.currentTime = Math.min(partsAt, 0.999); // 1 would wrap round to 0
+    partsRaf = done ? 0 : requestAnimationFrame(moveParts);
+  }
+  if (model) model.addEventListener('load', () => {
+    if (!model.availableAnimations.includes('assemble')) return;
+    pickSpread();
+    model.pause();
+    partsReady = true;
+    partsAt = partsGoal();
+    assemble();
+  });
+  function pickSpread() {
+    const name = model.clientWidth < model.clientHeight * 1.4 ? 'assemble-narrow' : 'assemble';
+    if (model.animationName !== name) model.animationName = name;
+  }
+  addEventListener('resize', () => { if (partsReady) { pickSpread(); assemble(); } });
   let viewerLoaded = false;
   function loadViewer() {
     if (viewerLoaded || !model) return;
