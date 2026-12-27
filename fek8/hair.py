@@ -132,7 +132,11 @@ def measure(image, hair, skin):
     light = lab[..., 0]
     is_face = skin > 0.5
     face_size = max(8.0, float(np.sqrt(is_face.sum()))) if is_face.any() else size[0] / 4
-    soft = cv2.GaussianBlur(light, (0, 0), face_size * 0.03)
+    # smoothed within the hair only: a bright wall mixed in at the outline would leave a dark rim there
+    def smooth(a):
+        return cv2.GaussianBlur(a, (0, 0), face_size * 0.03)
+    inside = np.clip(hair * 2 - 0.6, 0, 1).astype(np.float32)
+    soft = (smooth(light * inside) + 0.02 * smooth(light)) / (smooth(inside) + 0.02)
 
     levels = np.percentile(light[sure], LEVELS)
     level_of = np.clip(np.searchsorted(levels, light[sure]), 0, len(LEVELS) - 1)
@@ -173,7 +177,7 @@ def recolour(frame, camera, found, look):
     slope = np.clip(np.diff(wanted) / np.maximum(np.diff(own), 0.05), 0.3, MAX_GAIN)
     tone = np.concatenate([[0], np.cumsum(slope * np.diff(own))])
     tone += np.median(look['levels']) - np.median(tone)
-    strands = float(np.clip(look['strands'] / max(found['strands'], 0.3), 0.5, MAX_GAIN))
+    strands = float(np.clip(look['strands'] / max(found['strands'], 0.3), 0.5, 1.4))      # more would bring out the camera's grain
 
     lab = cv2.cvtColor(camera, cv2.COLOR_BGR2LAB)
     light = cv2.extractChannel(lab, 0).astype(np.float32) * (100 / 255)

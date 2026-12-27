@@ -131,7 +131,7 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
                     if hair and long_hair:
                         # on the nearest person, in the photo's hair colour, or their own when that isn't asked for
                         nearest = max(options.found_faces, key=lambda f: f.bbox[3] - f.bbox[1], default=None)
-                        frame = long_hair.draw(frame, nearest, look or found or PLAIN_LOOK, classes, time.monotonic())
+                        frame = long_hair.draw(frame, camera, nearest, look or found or PLAIN_LOOK, classes, time.monotonic())
                 except Exception as e:
                     matcher = look = None
                     cam_note = hair_failed(e)
