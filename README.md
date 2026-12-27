@@ -26,6 +26,7 @@ Intel Macs aren't supported: the PyTorch version fek8 uses has no Intel Mac buil
 
 Where the numbers come from:
 - **Memory:** swapping a 1080p video peaks at about 3 GB of memory on Fast and Fair, 3.6 GB on Pro and 4 GB on Ultra, on top of macOS and your browser.
+- **Between runs:** with 16 GB, fek8 keeps the models loaded for 5 minutes after the last use, so the next photo starts at once. On Pro that holds about 1.2 GB. Macs with less memory free them after every run.
 - **Disk:** the models take 5.4 GB and the Python packages 1.7 GB.
 - **Tested on:** macOS 15.5 on an M4 with 16 GB.
 

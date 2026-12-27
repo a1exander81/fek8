@@ -15,8 +15,12 @@ import torch
 import onnxruntime
 import pathlib
 import argparse
+import threading
 
-from time import time
+from contextlib import contextmanager
+from time import monotonic, time
+
+import psutil
 
 import fek8.globals
 import fek8.metadata
@@ -37,6 +41,14 @@ clip_text = None
 call_display_ui = None
 
 process_mgr = None
+
+# Loading the models takes most of the time of a single photo, so they stay loaded between runs and are
+# freed once nothing has used them for this many seconds.
+MODELS_IDLE_SECONDS = 300
+_models_lock = threading.RLock()
+_models_users = 0
+_models_last_used = 0.0
+_models_timer = None
 
 
 if 'ROCMExecutionProvider' in fek8.globals.execution_providers:
@@ -118,13 +130,68 @@ def limit_resources() -> None:
 
 
 
+@contextmanager
+def models_in_use():
+    """Hold this while running models, so the idle timer can't free them halfway."""
+    global _models_users, _models_last_used
+
+    with _models_lock:
+        _models_users += 1
+    try:
+        yield
+    finally:
+        with _models_lock:
+            _models_users -= 1
+            _models_last_used = monotonic()
+            if _models_timer is None:
+                _start_models_timer(MODELS_IDLE_SECONDS)
+
+
+def _start_models_timer(seconds) -> None:
+    global _models_timer
+
+    _models_timer = threading.Timer(seconds, _free_idle_models)
+    _models_timer.daemon = True
+    _models_timer.start()
+
+
+def _free_idle_models() -> None:
+    global _models_timer
+
+    with _models_lock:
+        _models_timer = None
+        if process_mgr is None:
+            return
+        left = MODELS_IDLE_SECONDS - (monotonic() - _models_last_used)
+        if _models_users > 0:
+            _start_models_timer(MODELS_IDLE_SECONDS)
+        elif left > 0:
+            _start_models_timer(left)
+        else:
+            release_resources()
+
+
+def start_new_run(progress) -> None:
+    """A fresh ProcessMgr, so nothing of the last run leaks into this one, that takes over its loaded
+    models. initialize() then frees the ones this run doesn't need."""
+    global process_mgr
+
+    with _models_lock:
+        new_mgr = ProcessMgr(progress)
+        if process_mgr is not None:
+            process_mgr.close_writers()
+            new_mgr.processors = process_mgr.processors
+        process_mgr = new_mgr
+
+
 def release_resources() -> None:
     import gc
     global process_mgr
 
-    if process_mgr is not None:
-        process_mgr.release_resources()
-        process_mgr = None
+    with _models_lock:
+        if process_mgr is not None:
+            process_mgr.release_resources()
+            process_mgr = None
 
     gc.collect()
     # if 'CUDAExecutionProvider' in fek8.globals.execution_providers and torch.cuda.is_available():
@@ -243,46 +310,52 @@ def live_swap(frame, options, input_faces=None):
     if frame is None:
         return frame
 
-    if process_mgr is None:
-        process_mgr = ProcessMgr(None)
+    with models_in_use():
+        with _models_lock:
+            if process_mgr is None:
+                process_mgr = ProcessMgr(None)
+            mgr = process_mgr
 
-    faces = fek8.globals.INPUT_FACESETS if input_faces is None else input_faces
-    process_mgr.initialize(faces, fek8.globals.TARGET_FACES, options)
-    newframe = process_mgr.process_frame(frame)
+        faces = fek8.globals.INPUT_FACESETS if input_faces is None else input_faces
+        mgr.initialize(faces, fek8.globals.TARGET_FACES, options)
+        newframe = mgr.process_frame(frame)
     if newframe is None:
         return frame
     return newframe
 
 
 def batch_process_regular(swap_model, output_method, files:list[ProcessEntry], masking_engine:str, new_clip_text:str, use_new_method, imagemask, restore_original_mouth, num_swap_steps, progress, selected_index = 0) -> None:
-    global clip_text, process_mgr
+    global clip_text
 
-    release_resources()
     limit_resources()
-    if process_mgr is None:
-        process_mgr = ProcessMgr(progress)
     mask = imagemask["layers"][0] if imagemask is not None else None
     if len(fek8.globals.INPUT_FACESETS) <= selected_index:
         selected_index = 0
     options = ProcessOptions(swap_model, get_processing_plugins(masking_engine), fek8.globals.distance_threshold, fek8.globals.blend_ratio,
                               fek8.globals.swap_mode, selected_index, new_clip_text, mask, num_swap_steps,
                               fek8.globals.subsample_size, False, restore_original_mouth)
-    process_mgr.initialize(fek8.globals.INPUT_FACESETS, fek8.globals.TARGET_FACES, options)
-    batch_process(output_method, files, use_new_method)
-    return
+    run_with_models(options, progress, output_method, files, use_new_method)
 
 def batch_process_with_options(files:list[ProcessEntry], options, progress):
-    global clip_text, process_mgr
+    global clip_text
 
-    release_resources()
     limit_resources()
-    if process_mgr is None:
-        process_mgr = ProcessMgr(progress)
-    process_mgr.initialize(fek8.globals.INPUT_FACESETS, fek8.globals.TARGET_FACES, options)
     fek8.globals.keep_frames = False
     fek8.globals.wait_after_extraction = False
     fek8.globals.skip_audio = False
-    batch_process("Files", files, True)
+    run_with_models(options, progress, "Files", files, True)
+
+
+def run_with_models(options, progress, output_method, files, use_new_method) -> None:
+    with models_in_use():
+        try:
+            start_new_run(progress)
+            process_mgr.initialize(fek8.globals.INPUT_FACESETS, fek8.globals.TARGET_FACES, options)
+            batch_process(output_method, files, use_new_method)
+        except BaseException:
+            # don't build the next run on models that may have caused this
+            release_resources()
+            raise
 
 
 
@@ -458,7 +531,11 @@ def batch_process(output_method, files:list[ProcessEntry], use_new_method) -> No
 def end_processing(msg:str):
     update_status(msg)
     fek8.globals.target_folder_path = None
-    release_resources()
+    if psutil.virtual_memory().total < 15 * 2**30:
+        # Macs under 16 GB need the memory back at once
+        release_resources()
+    elif process_mgr is not None:
+        process_mgr.close_writers()
 
 
 def destroy() -> None:

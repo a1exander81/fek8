@@ -1086,6 +1086,10 @@ class ProcessMgr():
         for p in self.processors:
             p.Release()
         self.processors.clear()
+        self.close_writers()
+
+
+    def close_writers(self):
         if self.videowriter is not None:
             self.videowriter.close()
         if self.streamwriter is not None:
