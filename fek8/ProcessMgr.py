@@ -127,6 +127,26 @@ def record_frame_done(done: int, total: int) -> None:
         state.update(done=done, total=total, rate=rate, last_frame_at=now)
 
 
+_tile_pool = None
+_tile_pool_lock = Lock()
+
+def tile_pool():
+    """Workers that swap the tiles of a face side by side, or None to do them one by one.
+
+    One tile at a time leaves the Mac's Neural Engine half idle; four at once cut an Ultra preview from
+    4.4 s to 2.6 s on an M4. All frames share these workers, so a video, whose frames already run side by
+    side, doesn't pile up more work. Only measured with CoreML, so only used there."""
+    global _tile_pool
+    if 'CoreMLExecutionProvider' not in fek8.globals.execution_providers:
+        return None
+    with _tile_pool_lock:
+        if _tile_pool is None:
+            # as with frames, Macs under 16 GB stay at 2
+            workers = 4 if psutil.virtual_memory().total >= 15 * 2**30 else 2
+            _tile_pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix='swap_tile')
+    return _tile_pool
+
+
 class ProcessMgr():
     input_face_datas = []
     target_face_datas = []
@@ -745,14 +765,10 @@ class ProcessMgr():
 
         for p in self.processors:
             if p.type == 'swap':
-                swap_result_frames = []
                 subsample_frames = self.implode_pixel_boost(aligned_img, model_output_size, subsample_total)
-                for sliced_frame in subsample_frames:
-                    for _ in range(0,self.options.num_swap_steps):
-                        sliced_frame = self.prepare_crop_frame(sliced_frame)
-                        sliced_frame = p.Run(inputface, target_face, sliced_frame)
-                        sliced_frame = self.normalize_swap_frame(sliced_frame)
-                    swap_result_frames.append(sliced_frame)
+                swap_tile = lambda tile: self.swap_tile(p, inputface, target_face, tile)
+                pool = tile_pool() if len(subsample_frames) > 1 else None
+                swap_result_frames = list((pool.map if pool else map)(swap_tile, subsample_frames))
                 fake_frame = self.explode_pixel_boost(swap_result_frames, model_output_size, subsample_total, subsample_size)
                 fake_frame = fake_frame.astype(np.uint8)
                 scale_factor = 0.0
@@ -786,6 +802,14 @@ class ProcessMgr():
         return result
 
         
+
+
+    def swap_tile(self, processor, inputface, target_face, tile):
+        for _ in range(0,self.options.num_swap_steps):
+            tile = self.prepare_crop_frame(tile)
+            tile = processor.Run(inputface, target_face, tile)
+            tile = self.normalize_swap_frame(tile)
+        return tile
 
 
     def cutout(self, frame:Frame, start_x, start_y, end_x, end_y):
