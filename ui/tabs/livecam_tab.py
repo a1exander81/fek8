@@ -7,6 +7,7 @@ import gradio as gr
 from gradio.components.image import Base64ImageData
 import fek8.globals
 import ui.globals
+from fek8.hair_strands import LENGTHS, STYLES
 
 
 camera_frame = None
@@ -26,6 +27,7 @@ LIVE_QUALITY = {
     'Fair': dict(model='InSwapper 128', upscale=256),
 }
 LIVE_BLEND = 0.65
+OWN_HAIR = 'My own'
 LIVE_NOTE = ('<div class="fs-preset-note"><p><strong>Fast</strong> keeps the picture smoothest. '
              '<strong>Fair</strong> is sharper but updates about half as often.</p>'
              '<p class="fs-preset-time">Pro and Ultra on Photos &amp; Video are too slow for a live picture, '
@@ -81,8 +83,15 @@ def livecam_tab():
                     dd_reso = gr.Dropdown(choices=["640x480","1280x720", "1920x1080"], value="1280x720", label="Virtual camera size", interactive=True)
                     cb_obs = gr.Checkbox(label="Send to OBS Virtual Camera", interactive=True)
                     cb_xseg = gr.Checkbox(label="Keep hair and hands in front of the face", info="Uses the XSeg mask, a little slower", interactive=True, value=True)
-                    cb_hair = gr.Checkbox(label="Match the photo's hair colour and texture", info="Your hair keeps its own shape and length. The first use downloads a 16 MB model", interactive=True, value=False)
                     cb_mouthrestore = gr.Checkbox(label="Keep the original mouth", interactive=True, value=False)
+
+                with gr.Group(elem_classes=["fs-section"]):
+                    gr.Markdown("## Hair", elem_classes=["fs-heading"])
+                    cb_hair = gr.Checkbox(label="Match the photo's hair colour and texture", info="The first use of a hair setting downloads a 16 MB model", interactive=True, value=False)
+                    hair_length = gr.Radio([OWN_HAIR, *LENGTHS], value=OWN_HAIR, label="Length", elem_id="fs-hair-length", info="Longer hair is drawn over your own, so it works best when yours is shorter", interactive=True)
+                    with gr.Column(visible=False) as hair_more:
+                        hair_style = gr.Radio(list(STYLES), value='Wavy', label="Style", elem_id="fs-hair-style", interactive=True)
+                        hair_volume = gr.Slider(0, 100, value=50, step=5, label="Volume", interactive=True)
 
                 with gr.Column(elem_classes=["fs-action"]):
                     bt_start = gr.Button("Start camera", variant='primary', elem_classes=["fs-start"])
@@ -90,25 +99,28 @@ def livecam_tab():
                         bt_stop = gr.Button("Stop", variant='secondary', interactive=False, size='sm', elem_classes=["fs-quiet"], min_width=80)
                 gr.HTML(ui.globals.CONSENT_NOTICE, elem_classes=["fs-consent-block"])
 
+    hair_length.change(fn=lambda length: gr.Column(visible=length != OWN_HAIR), inputs=[hair_length], outputs=[hair_more], show_progress='hidden', queue=False)
+
     # concurrency_limit=None: each page's preview is its own loop, so a new Start never waits behind
     # an old one (with Gradio's default of one at a time, a leftover preview blocked every later click)
-    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, cb_hair, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
+    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, cb_hair, hair_length, hair_style, hair_volume, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
-def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, cam, reso):
+def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, length, style, volume, cam, reso):
     from fek8 import hair, virtualcam
     global _viewers
 
     if not virtualcam.is_running():
-        if match_hair and not os.path.exists(hair.model_path()):
+        long_hair = None if length == OWN_HAIR else (length, style, volume / 100)
+        if (match_hair or long_hair) and not os.path.exists(hair.model_path()):
             gr.Info("Downloading the hair model (16 MB). This happens only once. The camera starts when it's done.")
         live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
         # no enhancer live: every one of them costs over a second a frame
         fek8.globals.selected_enhancer = 'None'
         fek8.globals.blend_ratio = LIVE_BLEND
         fek8.globals.subsample_size = live['upscale']
-        virtualcam.start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, match_hair, cam, reso)
+        virtualcam.start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, match_hair, long_hair, cam, reso)
     with _viewers_lock:
         _viewers += 1
     try:

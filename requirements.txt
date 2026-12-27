@@ -16,6 +16,7 @@ tqdm==4.66.4
 ftfy==6.3.1
 regex==2026.12.10
 pyvirtualcam==0.15.0
+moderngl==5.13.0
 pydantic==2.10.6
 certifi==2026.11.20
 pillow==13.0.0
