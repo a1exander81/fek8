@@ -242,8 +242,9 @@ def get_local_files_from_folder(folder: str) -> List[str]:
     return files
 
 
-# onnxruntime-<id>-<process id>-<n>.model.mlmodel(c) in the temp folder
-COREML_COPY = re.compile(r'^onnxruntime-[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}-(\d+)-[0-9A-F]+\.model\.mlmodelc?$')
+# In the temp folder: onnxruntime-<id>-<process id>-<n>.model.mlmodel(c), or for the ML Program format
+# onnxruntime-<id>-<process id>-<n> and the same name with .mlmodelc
+COREML_COPY = re.compile(r'^onnxruntime-[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}-(\d+)-[0-9A-F]+(?:(?:\.model)?\.mlmodelc?)?$')
 
 
 def remove_left_over_coreml_copies() -> int:
@@ -282,6 +283,16 @@ def remove_left_over_coreml_copies() -> int:
 
 def resolve_relative_path(path: str) -> str:
     return os.path.abspath(os.path.join(os.path.dirname(__file__), path))
+
+
+def fast_coreml_providers() -> list:
+    """The chosen engines, with CoreML set to its newer model format (ML Program).
+
+    Only for models checked to give the same picture in it. On an M4 it makes GFPGAN about 4x and GPEN
+    about 2x faster, with much less memory. Don't use it for the others without comparing their output:
+    CodeFormer returned invalid values, Restoreformer++ a different result, and InSwapper got slower."""
+    return [(p, {'ModelFormat': 'MLProgram'}) if p == 'CoreMLExecutionProvider' else p
+            for p in fek8.globals.execution_providers]
 
 
 def get_device() -> str:

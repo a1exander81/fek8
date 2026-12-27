@@ -814,6 +814,28 @@ class ProcessMgr():
 
 
     def paste_upscale(self, fake_face, upsk_face, M, target_img, scale_factor, mask_offsets):
+        """Paste the face back, working only on the part of the frame around it: the rest stays as it is."""
+        if self.options.show_face_area_overlay:
+            # the overlay tints the whole frame
+            return self.paste_area(fake_face, upsk_face, M, target_img, scale_factor, mask_offsets)
+        h, w = upsk_face.shape[:2]
+        corners = np.float32([[[0, 0], [w, 0], [w, h], [0, h]]])
+        corners = cv2.transform(corners, cv2.invertAffineTransform(M * scale_factor))[0]
+        # room for the mask's soft edge, which blur_area sizes from the face and the blur setting
+        blur_amount = mask_offsets[5]
+        margin = max(int(np.ptp(corners, axis=0).max()) // blur_amount, blur_amount // 5) + 4
+        x0, y0 = np.maximum(np.floor(corners.min(axis=0)).astype(int) - margin, 0)
+        x1, y1 = np.minimum(np.ceil(corners.max(axis=0)).astype(int) + margin, target_img.shape[1::-1])
+        # the same placement, counted from the cut-out's corner instead of the frame's
+        M_area = M.copy()
+        M_area[:, 2] += M[:, :2] @ np.array([x0, y0], dtype=M.dtype)
+
+        result = target_img.copy()
+        result[y0:y1, x0:x1] = self.paste_area(fake_face, upsk_face, M_area, target_img[y0:y1, x0:x1], scale_factor, mask_offsets)
+        return result
+
+
+    def paste_area(self, fake_face, upsk_face, M, target_img, scale_factor, mask_offsets):
         M_scale = M * scale_factor
         IM = cv2.invertAffineTransform(M_scale)
 
