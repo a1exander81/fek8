@@ -35,9 +35,16 @@
 
     <!-- 1 · Home -->
     <section class="panel panel-home" id="home" aria-labelledby="home-title">
-      <figure class="photo photo-home" aria-hidden="true">
+      <div class="photo photo-home">
         <img src="assets/img/mask-white.webp" alt="" width="1024" height="666" fetchpriority="high">
-      </figure>
+        <!-- the mask wears fek8's mark: .stage is placed on its eyes, in the photo's own pixels -->
+        <div class="stage">
+          <model-viewer id="disguise3d" src="assets/3d/disguise.glb" loading="eager" reveal="auto"
+            alt="The fek8 disguise in 3D, worn by the mask: white round glasses with a yellow false nose and a yellow moustache, slowly turning."
+            auto-rotate auto-rotate-delay="0" rotation-per-second="22deg" interaction-prompt="none" disable-zoom disable-pan
+            camera-orbit="0deg 80deg auto" field-of-view="21deg" shadow-intensity="0" exposure="1.05" environment-image="neutral"></model-viewer>
+        </div>
+      </div>
       <div class="copy">
         <h1 id="home-title" class="display">Fake&nbsp;it.</h1>
         <p class="lede">fek8 puts one person's face onto another in photos, videos and your live webcam. Free, and it runs on your Mac with Apple silicon.</p>
@@ -76,21 +83,7 @@
       </div>
     </section>
 
-    <!-- 3 · 3D -->
-    <section class="panel panel-3d" id="disguise" aria-labelledby="disguise-title">
-      <div class="stage">
-        <model-viewer id="disguise3d" src="assets/3d/disguise.glb" poster="assets/img/disguise-poster.webp" loading="eager" reveal="auto"
-          alt="The fek8 disguise in 3D: white round glasses with a yellow false nose and a yellow moustache, slowly turning."
-          auto-rotate auto-rotate-delay="0" rotation-per-second="22deg" interaction-prompt="none" disable-zoom disable-pan
-          camera-orbit="0deg 80deg auto" field-of-view="21deg" shadow-intensity="0.7" shadow-softness="1" exposure="1.05" environment-image="neutral"></model-viewer>
-      </div>
-      <div class="copy copy-center">
-        <h2 id="disguise-title" class="title">The oldest trick, rebuilt.</h2>
-        <p class="body" id="disguise-note">Glasses, a false nose and a moustache: fek8's mark, as a real 3D model. <span class="drag-note">Drag it to turn it.</span></p>
-      </div>
-    </section>
-
-    <!-- 4 · How to use -->
+    <!-- 3 · How to use -->
     <section class="panel panel-how" id="how" aria-labelledby="how-title">
       <figure class="photo photo-how" aria-hidden="true">
         <img src="assets/img/mask-gold.webp" alt="" width="1024" height="683" loading="lazy">
@@ -122,7 +115,7 @@
       </div>
     </section>
 
-    <!-- 5 · Socials -->
+    <!-- 4 · Socials -->
     <section class="panel panel-social" id="socials" aria-labelledby="social-title">
       <div class="copy copy-center">
         <h2 id="social-title" class="title">Follow along.</h2>
@@ -144,9 +137,8 @@
   <nav class="dots" aria-label="Sections">
     <a href="#home" data-go="0" aria-current="true">Home</a>
     <a href="#about" data-go="1">About</a>
-    <a href="#disguise" data-go="2">3D</a>
-    <a href="#how" data-go="3">How&nbsp;to&nbsp;use</a>
-    <a href="#socials" data-go="4">Socials</a>
+    <a href="#how" data-go="2">How&nbsp;to&nbsp;use</a>
+    <a href="#socials" data-go="3">Socials</a>
   </nav>
   <div class="progress" aria-hidden="true"><span id="progress"></span></div>
   <p class="hint" aria-hidden="true"><span class="hint-scroll">Scroll</span><span class="hint-swipe">Swipe</span><svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg></p>

@@ -1,5 +1,5 @@
 /* fek8 landing page: the app's night world, walked sideways.
-   A horizontal track of five rooms; main.js sets --s (signed distance from centre, -1..1) and --d (its size) on each panel. */
+   A horizontal track of four rooms; main.js sets --s (signed distance from centre, -1..1) and --d (its size) on each panel. */
 
 @font-face {
   font-family: "Bricolage Grotesque";
@@ -109,7 +109,7 @@ img, video, svg { display: block; }
   transform: translate3d(calc(var(--s) * 9vw), 0, 0);
 }
 /* layers only while the rooms move; at rest nothing stays composited */
-.track.is-moving :is(.copy, .photo, .stage, .demo) { will-change: opacity, transform; }
+.track.is-moving :is(.copy, .photo, .demo) { will-change: opacity, transform; }
 .copy-wide { max-width: 62rem; }
 .copy-center { margin: 0 auto; text-align: center; display: grid; justify-items: center; }
 .photo {
@@ -136,9 +136,28 @@ img, video, svg { display: block; }
 
 /* ---------- 1 · home */
 .photo-home { right: 0; top: 0; bottom: 0; width: min(62vw, 980px); }
-.photo-home img { object-position: 60% 50%;
+.photo-home img { object-position: calc(var(--fx) * 100%) calc(var(--fy) * 100%); filter: brightness(0.66);
   --m1: radial-gradient(ellipse 58% 62% at 54% 50%, #000 52%, transparent 100%);
   --m2: linear-gradient(270deg, transparent, #000 24%); }
+/* the 3D disguise, worn by the mask. --k is how far object-fit: cover scales the 1024 x 666 photo, so 1px of the photo
+   is 1 * --k here; the stage's centre sits between the mask's eyes, tilted with them */
+.photo-home { --fx: 0.6; --fy: 0.5; container-type: size; }
+.stage {
+  --k: max(100cqw / 1024, 100cqh / 666);
+  position: absolute; width: calc(620 * var(--k)); height: calc(500 * var(--k));
+  left: calc((100cqw - 1024 * var(--k)) * var(--fx) + 612 * var(--k)); top: calc((100cqh - 666 * var(--k)) * var(--fy) + 345 * var(--k));
+  translate: -50% -50%; rotate: -11deg; pointer-events: auto;
+  opacity: 0; transition: opacity 700ms var(--ease);
+}
+.stage.is-on { opacity: 1; }
+model-viewer {
+  width: 100%; height: 100%; background: transparent; --poster-color: transparent; --progress-bar-color: transparent;
+  outline: none; cursor: grab;
+}
+model-viewer:active { cursor: grabbing; }
+model-viewer.is-key-focus { outline: 2px solid var(--flash); outline-offset: -4px; border-radius: 24px; }
+@media (hover: none), (pointer: coarse) { model-viewer { cursor: auto; } }
+
 /* ---------- 2 · about */
 .panel-about { grid-template-columns: auto minmax(0, 34rem); align-items: center; justify-content: space-between; column-gap: clamp(36px, 6vw, 104px); }
 .demo {
@@ -170,25 +189,7 @@ img, video, svg { display: block; }
 .facts dt { font: 600 15.5px/1.4 var(--body); color: var(--text); }
 .facts dd { margin: 0; font-size: 15px; line-height: 1.5; color: var(--text-2); }
 
-/* ---------- 3 · the disguise in 3D */
-.panel-3d { align-content: center; justify-items: center; gap: 8px; }
-.stage {
-  position: relative; z-index: 1; width: min(80vw, 980px, calc((100svh - var(--bar-h) - var(--nav-h) - 224px) * 16 / 9)); aspect-ratio: 16 / 9;
-  opacity: clamp(0, calc(1 - var(--d) * 1.3), 1);
-  transform: translate3d(calc(var(--s) * -10vw), 0, 0);
-}
-model-viewer {
-  width: 100%; height: 100%; background: transparent; --poster-color: transparent; --progress-bar-color: transparent;
-  outline: none; cursor: grab;
-}
-model-viewer:active { cursor: grabbing; }
-model-viewer.is-key-focus { outline: 2px solid var(--flash); outline-offset: 4px; border-radius: 24px; }
-.drag-note { white-space: nowrap; }
-@media (hover: none), (pointer: coarse) { .drag-note { display: none; } model-viewer { cursor: auto; } }
-.panel-3d .copy { margin-top: -8px; }
-.panel-3d .body { margin-top: 12px; }
-
-/* ---------- 4 · how to use */
+/* ---------- 3 · how to use */
 .photo-how { right: 0; bottom: 0; width: min(40vw, 640px); height: 70%; }
 .photo-how img { object-position: 30% 60%; opacity: 0.55;
   --m1: radial-gradient(ellipse 70% 70% at 70% 70%, #000 30%, transparent 100%);
@@ -224,7 +225,7 @@ code.inline { font: 13.5px var(--mono); padding: 1px 6px; border-radius: 6px; ba
 .more .ico { transition: transform 200ms var(--ease); }
 .more:hover .ico { transform: translateX(4px); }
 
-/* ---------- 5 · socials */
+/* ---------- 4 · socials */
 .socials { list-style: none; display: flex; gap: clamp(28px, 6vw, 72px); margin: 40px 0 0; padding: 0; }
 .socials li { display: grid; justify-items: center; gap: 12px; color: var(--text-2); font-size: 14px; }
 .socials svg { width: 44px; height: 44px; fill: currentColor; color: var(--text); }
@@ -288,8 +289,8 @@ body[data-room="0"] .arrow-next .ico { animation: nudge 2.6s var(--ease) 1.2s in
   .panel { align-content: start; }
 
   .panel-home { align-content: end; }
-  .photo-home { inset: 0 0 auto 0; width: 100%; height: 58%; }
-  .photo-home img { object-position: 50% 40%;
+  .photo-home { inset: 0 0 auto 0; width: 100%; height: 56%; --fx: 0.66; --fy: 0.4; }
+  .photo-home img {
     --m1: radial-gradient(ellipse 75% 68% at 55% 45%, #000 45%, transparent 100%);
     --m2: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
 
@@ -297,8 +298,6 @@ body[data-room="0"] .arrow-next .ico { animation: nudge 2.6s var(--ease) 1.2s in
   .demo { width: min(100%, 400px); justify-self: center; }
   .cmp { aspect-ratio: 1; }
 
-  .panel-3d { align-content: center; }
-  .stage { width: min(100%, 52svh); aspect-ratio: 1; }
   .photo-how { display: none; }
   .panel-how .title { font-size: 2.5rem; }
   .steps { margin-top: 22px; gap: 14px; }
@@ -320,7 +319,7 @@ body[data-room="0"] .arrow-next .ico { animation: nudge 2.6s var(--ease) 1.2s in
 
 /* ---------- reduced motion: rooms still fade, nothing drifts or slides */
 @media (prefers-reduced-motion: reduce) {
-  .copy, .photo, .stage, .demo { transform: none !important; }
+  .copy, .photo, .demo { transform: none !important; }
   .arrow-next .ico, .hint .ico { animation: none !important; }
   .pill:active { transform: none; }
   * { transition-duration: 1ms !important; }

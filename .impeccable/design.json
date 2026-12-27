@@ -273,11 +273,6 @@
         "purpose": "Photos lag behind their room (parallax)."
       },
       {
-        "name": "room-fade-stage",
-        "value": "opacity: clamp(0, 1 - var(--d) * 1.3, 1); transform: translate3d(var(--s) * -10vw, 0, 0)",
-        "purpose": "The 3D stage drifts against the scroll."
-      },
-      {
         "name": "nudge",
         "value": "2.6s var(--ease) 1.2s infinite; translateX(4px) at 25%",
         "purpose": "The next arrow and Scroll hint on the first room only."
@@ -325,7 +320,7 @@
       "kind": "nav",
       "refersTo": "nav-item",
       "description": "Floating pill nav; the current room is Flash Yellow.",
-      "html": "<nav class=\"ds-dots\"><a href=\"#\" aria-current=\"true\">Home</a><a href=\"#\">About</a><a href=\"#\">3D</a><a href=\"#\">How to use</a><a href=\"#\">Socials</a></nav>",
+      "html": "<nav class=\"ds-dots\"><a href=\"#\" aria-current=\"true\">Home</a><a href=\"#\">About</a><a href=\"#\">How to use</a><a href=\"#\">Socials</a></nav>",
       "css": ":host{--ground:#100f15;--surface:oklch(0.205 0.014 290);--surface-2:oklch(0.245 0.016 290);--line:oklch(0.97 0.01 290 / 0.1);--line-strong:oklch(0.97 0.01 290 / 0.22);--text:oklch(0.97 0.006 290);--text-2:oklch(0.81 0.012 290);--flash:oklch(0.885 0.175 97);--flash-hover:oklch(0.925 0.15 97);--flash-press:oklch(0.83 0.17 95);--flash-ink:oklch(0.22 0.04 85);--ease:cubic-bezier(0.16, 1, 0.3, 1)} .ds-dots{display:inline-flex;gap:2px;padding:5px;border-radius:999px;background:oklch(0.19 0.013 290 / 0.94);border:1px solid var(--line);box-shadow:0 10px 30px oklch(0 0 0 / 0.35)} .ds-dots a{display:inline-flex;align-items:center;height:38px;padding:0 16px;border-radius:999px;color:var(--text-2);font:500 14px/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;text-decoration:none;white-space:nowrap;transition:background-color 200ms var(--ease),color 200ms var(--ease)} .ds-dots a:hover{color:var(--text)} .ds-dots a[aria-current=\"true\"]{background:var(--flash);color:var(--flash-ink)} .ds-dots a:focus-visible{outline:2px solid var(--flash);outline-offset:3px}"
     },
     {
@@ -378,8 +373,8 @@
       "Bricolage Grotesque for display, set large and tight; the Mac system face for everything you read.",
       "Pill-shaped controls everywhere (999px).",
       "Photographs feather into the ground; they are never framed as cards.",
-      "A real 3D model of the disguise, shown in `<model-viewer>`.",
-      "Landing page: five full-screen rooms on a horizontal snap track, each fading and drifting by `--s` and `--d`."
+      "A real 3D model of the disguise, worn by the hero mask, shown in `<model-viewer>`.",
+      "Landing page: four full-screen rooms on a horizontal snap track, each fading and drifting by `--s` and `--d`."
     ],
     "rules": [
       {
