@@ -4,6 +4,7 @@ import ui.globals
 import pyvirtualcam
 import threading
 import platform
+from concurrent.futures import ThreadPoolExecutor
 
 # One camera session at a time. Each session has its own stop flag, so a Stop followed quickly by a
 # Start can never revive the old loop (a single shared on/off flag could, leaving two loops running).
@@ -11,6 +12,7 @@ _lock = threading.Lock()
 cam_thread = None
 cam_stop = None
 cam_error = None        # why the last session ended early, in words for the page; None if it didn't
+cam_note = None         # something the page should tell the user while the camera goes on; None if nothing
 cam_to_obs = False      # the session also feeds the OBS virtual camera, so it may run with no page open
 
 
@@ -19,15 +21,17 @@ def is_running():
     return cam_thread is not None and cam_thread.is_alive() and not cam_stop.is_set()
 
 
-def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num, width, height, stop):
+def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, cam_num, width, height, stop):
     from fek8.ProcessOptions import ProcessOptions
     from fek8.core import live_swap, get_processing_plugins
+    from fek8.hair import HairMatcher, recolour
 
-    global cam_error
+    global cam_error, cam_note
 
     print('Starting capture')
     cap = cv2.VideoCapture(cam_num, cv2.CAP_DSHOW if platform.system() != 'Darwin' else cv2.CAP_AVFOUNDATION)
     cam = None
+    hair_worker = None
     try:
         if not cap.isOpened():
             cam_error = (f"Couldn't open camera {cam_num}. Try 0 for the built-in camera, and check that the app you "
@@ -56,6 +60,10 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num, wi
 
         options = ProcessOptions(swap_model, get_processing_plugins("mask_xseg" if use_xseg else None), fek8.globals.distance_threshold, fek8.globals.blend_ratio,
                                   "all", 0, None, None, 1, fek8.globals.subsample_size, False, use_mouthrestore)
+        matcher = look = look_of = None
+        if match_hair:
+            matcher = HairMatcher()
+            hair_worker = ThreadPoolExecutor(1, thread_name_prefix='hair')
         while not stop.is_set():
             ret, frame = cap.read()
             if not ret:
@@ -69,7 +77,19 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num, wi
                 # when the pick is gone (removed or cleared)
                 picked = ui.globals.ui_SELECTED_INPUT_FACE_INDEX
                 options.selected_index = picked if 0 <= picked < len(faces) else 0
+                if matcher:
+                    face = faces[options.selected_index].faces[0]
+                    if face is not look_of:
+                        look, look_of = matcher.photo_look(face), face
+                        cam_note = None if look else ("There isn't enough hair showing in this face's photo to copy, so your own "
+                                                      "hair stays as it is. Try a photo that shows the whole head.")
+                # find the hair while the face is being swapped: together they take little longer than the face alone
+                camera = frame.copy() if look else None
+                hair = hair_worker.submit(matcher.find, camera) if look else None
                 frame = live_swap(frame, options, faces)
+                found = hair.result() if hair else None
+                if found:
+                    frame = recolour(frame, camera, found, look)
             if cam:
                 cam.send(frame)
                 cam.sleep_until_next_frame()
@@ -79,15 +99,17 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num, wi
         raise
     finally:
         stop.set()
+        if hair_worker:
+            hair_worker.shutdown()
         if cam:
             cam.close()
         cap.release()
         print('Camera stopped')
 
 
-def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, cam_number, resolution):
+def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, cam_number, resolution):
     """Start a camera session, or join the one already running (another page may have started it)."""
-    global cam_thread, cam_stop, cam_error, cam_to_obs
+    global cam_thread, cam_stop, cam_error, cam_note, cam_to_obs
 
     with _lock:
         if is_running():
@@ -96,11 +118,12 @@ def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, cam_num
             cam_thread.join(10)     # a session that is stopping finishes its last frame first
         width, height = map(int, resolution.split('x'))
         cam_error = None
+        cam_note = None
         cam_to_obs = bool(streamobs)
         ui.globals.ui_camera_frame = None
         cam_stop = threading.Event()
         cam_thread = threading.Thread(target=virtualcamera, daemon=True,
-                                      args=[swap_model, streamobs, use_xseg, use_mouthrestore, int(cam_number), width, height, cam_stop])
+                                      args=[swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, int(cam_number), width, height, cam_stop])
         cam_thread.start()
 
 

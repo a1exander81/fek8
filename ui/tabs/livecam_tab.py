@@ -1,4 +1,5 @@
 import base64
+import os
 import time
 import threading
 import cv2
@@ -80,6 +81,7 @@ def livecam_tab():
                     dd_reso = gr.Dropdown(choices=["640x480","1280x720", "1920x1080"], value="1280x720", label="Virtual camera size", interactive=True)
                     cb_obs = gr.Checkbox(label="Send to OBS Virtual Camera", interactive=True)
                     cb_xseg = gr.Checkbox(label="Keep hair and hands in front of the face", info="Uses the XSeg mask, a little slower", interactive=True, value=True)
+                    cb_hair = gr.Checkbox(label="Match the photo's hair colour and texture", info="Your hair keeps its own shape and length. The first use downloads a 16 MB model", interactive=True, value=False)
                     cb_mouthrestore = gr.Checkbox(label="Keep the original mouth", interactive=True, value=False)
 
                 with gr.Column(elem_classes=["fs-action"]):
@@ -90,29 +92,52 @@ def livecam_tab():
 
     # concurrency_limit=None: each page's preview is its own loop, so a new Start never waits behind
     # an old one (with Gradio's default of one at a time, a leftover preview blocked every later click)
-    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
+    start_event = bt_start.click(fn=start_cam,  inputs=[cam_quality, cb_obs, cb_xseg, cb_mouthrestore, cb_hair, camera_num, dd_reso],outputs=[bt_start, bt_stop,fake_cam_image], show_progress='hidden', concurrency_limit=None)
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
-def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, cam, reso):
+def hair_model_ready():
+    """Download the hair model if it isn't there yet. If that fails, say so and let the camera start without it."""
+    from fek8 import hair
+
+    if os.path.exists(hair.model_path()):
+        return True
+    gr.Info("Downloading the hair model (16 MB). This happens only once.")
+    try:
+        hair.download_model()
+    except Exception as e:
+        print(f'Hair model download failed: {e}')
+        gr.Warning("Couldn't download the hair model, so your hair stays as it is. Check your internet connection, "
+                   "then stop and start the camera to try again.")
+        return False
+    return True
+
+
+def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, cam, reso):
     from fek8 import virtualcam
     global _viewers
 
     if not virtualcam.is_running():
+        match_hair = match_hair and hair_model_ready()
         live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
         # no enhancer live: every one of them costs over a second a frame
         fek8.globals.selected_enhancer = 'None'
         fek8.globals.blend_ratio = LIVE_BLEND
         fek8.globals.subsample_size = live['upscale']
-        virtualcam.start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, cam, reso)
+        virtualcam.start_virtual_cam(live['model'], stream_to_obs, use_xseg, use_mouthrestore, match_hair, cam, reso)
     with _viewers_lock:
         _viewers += 1
     try:
         yield gr.Button(interactive=False), gr.Button(interactive=True), gr.skip()
         last = None
+        note = None
         last_yield = time.monotonic()
         # show pictures for as long as the camera runs; it can stop from Stop on any page or on its own
         while virtualcam.is_running():
+            if virtualcam.cam_note != note:
+                note = virtualcam.cam_note
+                if note:
+                    gr.Warning(note)
             frame = ui.globals.ui_camera_frame
             # only send a picture when the camera has produced a new one
             if frame is not None and frame is not last:

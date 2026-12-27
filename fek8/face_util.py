@@ -12,6 +12,7 @@ from skimage import transform as trans
 from fek8.capturer import get_video_frame
 from fek8.utilities import resolve_relative_path, conditional_thread_semaphore
 from fek8 import model_check
+from fek8.hair import photo_around_face
 
 FACE_ANALYSER = None
 #THREAD_LOCK_ANALYSER = threading.Lock()
@@ -83,6 +84,7 @@ def extract_face_images(source_filename, video_info, extra_padding=-1.0):
 
     i = 0
     for face in faces:
+        face.hair_photo = photo_around_face(source_image, face["bbox"])     # for the Live Cam's hair match
         (startX, startY, endX, endY) = face["bbox"].astype("int")
         startX, endX, startY, endY = clamp_cut_values(startX, endX, startY, endY, source_image)
         if extra_padding > 0.0:

@@ -201,15 +201,15 @@ def is_video(video_path: str) -> bool:
     return False
 
 
-def conditional_download(download_directory_path: str, urls: List[str]) -> None:
+def conditional_download(download_directory_path: str, urls: List[str], name: str = None) -> None:
+    """name: what to call the file, if not as in its address (for a single url)."""
     os.makedirs(download_directory_path, exist_ok=True)
     for url in urls:
-        download_file_path = os.path.join(
-            download_directory_path, os.path.basename(url)
-        )
+        file_name = name or os.path.basename(url)
+        download_file_path = os.path.join(download_directory_path, file_name)
         if not os.path.exists(download_file_path):
             # refuse a model without a checksum before downloading anything
-            model_check.expected_sha256(os.path.basename(url))
+            model_check.expected_sha256(file_name)
             request = urllib.request.urlopen(url)  # type: ignore[attr-defined]
             total = int(request.headers.get("Content-Length", 0))
             with tqdm(
@@ -221,12 +221,12 @@ def conditional_download(download_directory_path: str, urls: List[str]) -> None:
             ) as progress:
                 # download to a temporary file of its own and rename it when complete, so an interrupted
                 # download is retried next start and two launches never share a half-written file
-                fd, part_path = tempfile.mkstemp(dir=download_directory_path, prefix=os.path.basename(url) + '.', suffix='.part')
+                fd, part_path = tempfile.mkstemp(dir=download_directory_path, prefix=file_name + '.', suffix='.part')
                 os.close(fd)
                 try:
                     urllib.request.urlretrieve(url, part_path, reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
                     # keep it only if it is exactly the expected file (fek8/model_check.py)
-                    model_check.verify(part_path, os.path.basename(url))
+                    model_check.verify(part_path, file_name)
                     os.replace(part_path, download_file_path)
                 finally:
                     if os.path.exists(part_path):

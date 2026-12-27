@@ -7,6 +7,8 @@ insightface itself, so its files are checked once each start, before the first u
 Where the checksums come from (December 2026):
 - Hugging Face files: the SHA-256 Hugging Face publishes for CountFloyd/deepfake at commit
   ee7d0fe0c284700192ff11e14ecdab5b40185204 (the download links are pinned to that commit).
+- selfie_multiclass_256x256.onnx: the SHA-256 Hugging Face publishes for senty-au/selfie_multiclass_256x256-ONNX
+  at commit 6db8421a7150ac20558f2c24675078eb3a1a04d0; its weights match Google's original .tflite file.
 - DMDNet.pth and buffalo_l: GitHub publishes no checksum for these releases; these are the hashes of
   fresh copies downloaded from the GitHub release pages.
 
@@ -32,6 +34,8 @@ MODEL_SHA256 = {
     'real_esrgan_x4.onnx': '4139cc1585d04851ccd41570b0f76e775c96e064ca292d5372b6031704dda0d3',
     'real_esrgan_x2.onnx': '28e6925e46301ba7a4cbfeaae41cefe043dd5941423094a3db8b176d837bf1dd',
     'lsdir_x4.onnx': '2c0073607ab48e91a56a180f6928597362fef9f0924cc91325aab8ce8cf1032c',
+    # Hugging Face: senty-au/selfie_multiclass_256x256-ONNX (Live Cam hair, see fek8/hair.py)
+    'selfie_multiclass_256x256.onnx': '35ec1ecd9ee7f85073c99c00020b7f6751b69506eeacf683bc8665f6117f85b0',
     # GitHub: csxmli2016/DMDNet release v1
     'DMDNet.pth': '70daeb4b1fd10f241043b587d892a941f2651d7322db02f06ff64b166537f65c',
     # GitHub: deepinsight/insightface release v0.7, buffalo_l.zip (80ffe37d…b0ca2f), unzipped
