@@ -675,6 +675,8 @@ button.fs-quiet:disabled { opacity: 0.42; cursor: not-allowed; }
 #fs-preset label span, #fs-cam-preset label span, #fs-hair-length label span, #fs-hair-style label span { margin: 0 !important; }
 #fs-cam-preset .wrap { grid-template-columns: repeat(2, 1fr); }
 #fs-hair-style .wrap { grid-template-columns: repeat(3, 1fr); }
+#fs-hair-length .wrap { grid-template-columns: repeat(5, auto); }
+#fs-hair-length label { padding: 0 4px !important; }
 .fs-preset-note { padding: 2px 4px 4px; font-size: 13.5px; line-height: 1.45; color: var(--fs-text-2); }
 .fs-preset-note p { margin: 0 0 2px !important; text-wrap: pretty; }
 .fs-preset-note strong { color: var(--fs-text); font-weight: 600; }
