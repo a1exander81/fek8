@@ -6,11 +6,14 @@ change, so straight hair stays straight and short hair stays short.
 The hair is found by Google's MediaPipe "selfie multiclass" model (Apache 2.0). The ONNX copy fek8 downloads was
 converted by someone else; its weights were compared with Google's original file and are the same.
 """
+import os
+
 import cv2
 import numpy as np
 import onnxruntime
 
 import fek8.globals
+from fek8 import model_check
 from fek8.utilities import conditional_download, resolve_relative_path
 
 MODEL_NAME = 'selfie_multiclass_256x256.onnx'
@@ -31,9 +34,17 @@ def model_path() -> str:
     return resolve_relative_path(f'../models/{MODEL_NAME}')
 
 
-def download_model() -> None:
-    """Only downloaded when first used, so fek8 still starts if this file can't be reached."""
-    conditional_download(resolve_relative_path('../models'), [MODEL_URL], name=MODEL_NAME)
+def prepare_model(cancelled=None) -> None:
+    """Make sure the right model file is there. It is only downloaded when first used, so fek8 still starts if it
+    can't be reached, and checked on every use: a damaged copy is downloaded again."""
+    path = model_path()
+    if os.path.exists(path):
+        try:
+            model_check.verify(path, MODEL_NAME)
+            return
+        except model_check.ModelCheckError:
+            os.remove(path)
+    conditional_download(os.path.dirname(path), [MODEL_URL], name=MODEL_NAME, cancelled=cancelled)
 
 
 def photo_around_face(image, bbox):

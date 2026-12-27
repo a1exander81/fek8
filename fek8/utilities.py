@@ -201,8 +201,13 @@ def is_video(video_path: str) -> bool:
     return False
 
 
-def conditional_download(download_directory_path: str, urls: List[str], name: str = None) -> None:
-    """name: what to call the file, if not as in its address (for a single url)."""
+# a server that stops answering for this long counts as a failed download
+DOWNLOAD_TIMEOUT_SECONDS = 30
+
+
+def conditional_download(download_directory_path: str, urls: List[str], name: str = None, cancelled=None) -> None:
+    """name: what to call the file, if not as in its address (for a single url).
+    cancelled: called during the download; once it returns True, the download is given up with InterruptedError."""
     os.makedirs(download_directory_path, exist_ok=True)
     for url in urls:
         file_name = name or os.path.basename(url)
@@ -210,10 +215,8 @@ def conditional_download(download_directory_path: str, urls: List[str], name: st
         if not os.path.exists(download_file_path):
             # refuse a model without a checksum before downloading anything
             model_check.expected_sha256(file_name)
-            request = urllib.request.urlopen(url)  # type: ignore[attr-defined]
-            total = int(request.headers.get("Content-Length", 0))
-            with tqdm(
-                total=total,
+            with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_SECONDS) as response, tqdm(  # type: ignore[attr-defined]
+                total=int(response.headers.get("Content-Length", 0)),
                 desc=f"Downloading {url}",
                 unit="B",
                 unit_scale=True,
@@ -222,9 +225,13 @@ def conditional_download(download_directory_path: str, urls: List[str], name: st
                 # download to a temporary file of its own and rename it when complete, so an interrupted
                 # download is retried next start and two launches never share a half-written file
                 fd, part_path = tempfile.mkstemp(dir=download_directory_path, prefix=file_name + '.', suffix='.part')
-                os.close(fd)
                 try:
-                    urllib.request.urlretrieve(url, part_path, reporthook=lambda count, block_size, total_size: progress.update(block_size))  # type: ignore[attr-defined]
+                    with os.fdopen(fd, 'wb') as part:
+                        while chunk := response.read(1 << 16):
+                            if cancelled is not None and cancelled():
+                                raise InterruptedError(f'Download of {file_name} cancelled')
+                            part.write(chunk)
+                            progress.update(len(chunk))
                     # keep it only if it is exactly the expected file (fek8/model_check.py)
                     model_check.verify(part_path, file_name)
                     os.replace(part_path, download_file_path)

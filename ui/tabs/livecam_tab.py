@@ -96,29 +96,13 @@ def livecam_tab():
     bt_stop.click(fn=stop_swap, cancels=[start_event], outputs=[bt_start, bt_stop], queue=False)
 
 
-def hair_model_ready():
-    """Download the hair model if it isn't there yet. If that fails, say so and let the camera start without it."""
-    from fek8 import hair
-
-    if os.path.exists(hair.model_path()):
-        return True
-    gr.Info("Downloading the hair model (16 MB). This happens only once.")
-    try:
-        hair.download_model()
-    except Exception as e:
-        print(f'Hair model download failed: {e}')
-        gr.Warning("Couldn't download the hair model, so your hair stays as it is. Check your internet connection, "
-                   "then stop and start the camera to try again.")
-        return False
-    return True
-
-
 def start_cam(quality, stream_to_obs, use_xseg, use_mouthrestore, match_hair, cam, reso):
-    from fek8 import virtualcam
+    from fek8 import hair, virtualcam
     global _viewers
 
     if not virtualcam.is_running():
-        match_hair = match_hair and hair_model_ready()
+        if match_hair and not os.path.exists(hair.model_path()):
+            gr.Info("Downloading the hair model (16 MB). This happens only once. The camera starts when it's done.")
         live = LIVE_QUALITY.get(quality, LIVE_QUALITY['Fast'])
         # no enhancer live: every one of them costs over a second a frame
         fek8.globals.selected_enhancer = 'None'
