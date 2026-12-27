@@ -138,6 +138,7 @@ def pre_check() -> bool:
         update_status('Python version is not supported - please upgrade to 3.9 or higher.')
         return False
     
+    util.remove_coreml_copies_on_exit()
     freed = util.remove_left_over_coreml_copies()
     if freed >= 1048576:
         print(f'Removed {freed / 1073741824:.1f} GB of compiled model copies left in the temp folder by earlier runs', flush=True)

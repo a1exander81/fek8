@@ -1,6 +1,8 @@
 import glob
 import mimetypes
+import atexit
 import os
+import signal
 import platform
 import shutil
 import ssl
@@ -247,14 +249,18 @@ def get_local_files_from_folder(folder: str) -> List[str]:
 COREML_COPY = re.compile(r'^onnxruntime-[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}-(\d+)-[0-9A-F]+(?:(?:\.model)?\.mlmodelc?)?$')
 
 
-def remove_left_over_coreml_copies() -> int:
+# read once at start: the app points Python's temp folder elsewhere later, CoreML's stays the same
+COREML_FOLDER = tempfile.gettempdir()
+
+
+def remove_left_over_coreml_copies(own: bool = False) -> int:
     """ONNX Runtime's CoreML engine compiles each model into the temp folder, up to 167 MB a copy, and
     deletes the copies only when a model is unloaded. fek8 keeps its models loaded until it is stopped,
     so every stop left them behind: tens of GB in a day. Remove the copies of processes that have ended
     (the process id is in the name) and return the bytes freed. Copies of a running process, such as a
-    second fek8, are left alone."""
+    second fek8, are left alone. own: remove this process's copies instead, for when it is stopping."""
     import psutil
-    folder = tempfile.gettempdir()
+    folder = COREML_FOLDER
     freed = 0
     try:
         names = os.listdir(folder)
@@ -265,7 +271,7 @@ def remove_left_over_coreml_copies() -> int:
         if not match:
             continue
         pid = int(match.group(1))
-        if pid == os.getpid() or psutil.pid_exists(pid):
+        if own != (pid == os.getpid()) or (not own and psutil.pid_exists(pid)):
             continue
         path = os.path.join(folder, name)
         try:
@@ -279,6 +285,22 @@ def remove_left_over_coreml_copies() -> int:
         except OSError:
             pass
     return freed
+
+
+def remove_coreml_copies_on_exit() -> None:
+    """Leave no compiled model copies behind when fek8 stops, also when Terminal is closed (SIGHUP) or it is
+    told to quit (SIGTERM). Only a crash or a forced quit still leaves some, for the next start to remove."""
+    def clean_and_stop(signal_number, frame):
+        remove_left_over_coreml_copies(own=True)
+        # then stop at once, as without this handler
+        signal.signal(signal_number, signal.SIG_DFL)
+        os.kill(os.getpid(), signal_number)
+
+    atexit.register(remove_left_over_coreml_copies, own=True)
+    for name in ('SIGTERM', 'SIGHUP'):
+        # leave it alone if it is ignored, as under nohup: fek8 should then keep running
+        if hasattr(signal, name) and signal.getsignal(getattr(signal, name)) == signal.SIG_DFL:
+            signal.signal(getattr(signal, name), clean_and_stop)
 
 
 def resolve_relative_path(path: str) -> str:
