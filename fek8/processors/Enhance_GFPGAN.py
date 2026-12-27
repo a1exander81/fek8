@@ -5,7 +5,7 @@ import onnxruntime
 import fek8.globals
 
 from fek8.typing import Face, Frame, FaceSet
-from fek8.utilities import resolve_relative_path
+from fek8.utilities import resolve_relative_path, fast_coreml_providers
 
 class Enhance_GFPGAN():
     plugin_options:dict = None
@@ -26,7 +26,7 @@ class Enhance_GFPGAN():
         self.plugin_options = plugin_options
         if self.model_gfpgan is None:
             model_path = resolve_relative_path('../models/GFPGANv1.4.onnx')
-            self.model_gfpgan = onnxruntime.InferenceSession(model_path, None, providers=fek8.globals.execution_providers)
+            self.model_gfpgan = onnxruntime.InferenceSession(model_path, None, providers=fast_coreml_providers())
             # replace Mac mps with cpu for the moment
             self.devicename = self.plugin_options["devicename"].replace('mps', 'cpu')
 
