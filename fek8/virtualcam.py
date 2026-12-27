@@ -103,8 +103,9 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
             hair_worker = ThreadPoolExecutor(PICTURES_AT_ONCE, thread_name_prefix='hair')
         workers = ThreadPoolExecutor(PICTURES_AT_ONCE, thread_name_prefix='livecam')
 
-        def swap(frame, faces, look, taken):
-            """Everything that can be done to one picture while others are being worked on."""
+        def swap(frame, faces, matcher, look, taken):
+            """Everything that can be done to one picture while others are being worked on. matcher and look are passed
+            in because show() may turn them off meanwhile."""
             needs_hair = matcher and (look or long_hair)
             camera = frame.copy() if needs_hair else None
             # find the hair while the face is being swapped: together they take little longer than the face alone
@@ -151,6 +152,8 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
             taken = time.monotonic()
             if not ret:
                 cam_error = f"Camera {cam_num} stopped sending pictures. Check it's connected and not in use by another app."
+                while pending:
+                    show(pending.popleft().result())
                 break
 
             # this frame's own copy of the face list: faces can be added or removed while the camera runs
@@ -177,7 +180,7 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
             except Exception as e:
                 matcher = look = None
                 cam_note = hair_failed(e)
-            pending.append(workers.submit(swap, frame, faces, look, taken))
+            pending.append(workers.submit(swap, frame, faces, matcher, look, taken))
             if len(pending) >= at_once:
                 show(pending.popleft().result())
                 at_once = PICTURES_AT_ONCE
@@ -186,15 +189,16 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
         raise
     finally:
         stop.set()
+        # the cameras first: a picture still being worked on must not keep them from the next session
+        if cam:
+            cam.close()
+        cap.release()
         if workers:
-            workers.shutdown()
+            workers.shutdown(cancel_futures=True)
         if hair_worker:
             hair_worker.shutdown()
         if long_hair:
             long_hair.close()
-        if cam:
-            cam.close()
-        cap.release()
         print('Camera stopped')
 
 
@@ -208,6 +212,9 @@ def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, match_h
             return
         if cam_thread is not None:
             cam_thread.join(10)     # a session that is stopping finishes its last frame first
+            if cam_thread.is_alive():
+                cam_error = "The camera is still shutting down. Wait a few seconds, then start it again."
+                return
         width, height = map(int, resolution.split('x'))
         cam_error = None
         cam_note = None

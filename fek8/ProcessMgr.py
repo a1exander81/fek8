@@ -502,7 +502,9 @@ class ProcessMgr():
 
 
 
-    def process_frame(self, frame:Frame):
+    def process_frame(self, frame:Frame, alone=False):
+        """alone: this frame has nothing to do with the others, which may be in progress right now (Live Cam, preview).
+        It never leaves its result for them, or takes theirs."""
         if len(self.input_face_datas) < 1 and not self.options.show_face_masking:
             return frame
         temp_frame = frame.copy()
@@ -512,10 +514,11 @@ class ProcessMgr():
                 if len(self.input_face_datas) > num_swapped:
                     return None
             self.num_frames_no_face = 0
-            self.last_swapped_frame = temp_frame.copy()
+            if not alone:
+                self.last_swapped_frame = temp_frame.copy()
             return temp_frame
         if fek8.globals.no_face_action == eNoFaceAction.USE_LAST_SWAPPED:
-            if self.last_swapped_frame is not None and self.num_frames_no_face < self.options.max_num_reuse_frame:
+            if not alone and self.last_swapped_frame is not None and self.num_frames_no_face < self.options.max_num_reuse_frame:
                 self.num_frames_no_face += 1
                 return self.last_swapped_frame.copy()
             return frame

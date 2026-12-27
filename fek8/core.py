@@ -318,7 +318,7 @@ def live_swap(frame, options, input_faces=None):
 
         faces = fek8.globals.INPUT_FACESETS if input_faces is None else input_faces
         mgr.initialize(faces, fek8.globals.TARGET_FACES, options)
-        newframe = mgr.process_frame(frame)
+        newframe = mgr.process_frame(frame, alone=True)
     if newframe is None:
         return frame
     return newframe
