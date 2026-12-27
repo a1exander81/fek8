@@ -22,7 +22,7 @@
   // ---- before/after: drag the divider, or use the arrow keys on its handle
   const cmp = document.getElementById('cmp');
   const knob = cmp.querySelector('.cmp-knob');
-  const REST = 34; // the face is left of centre: here the new one shows
+  const REST = 50;
   let pos = REST, touched = false, swept = false;
   function setPos(p) {
     pos = clamp(p, 0, 100);
