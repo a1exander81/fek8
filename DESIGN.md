@@ -251,6 +251,9 @@ A definition list between Hairline rules: the term in semibold Off-white (11rem 
 ### Feathered photograph
 A public-domain mask photograph (CC0, rawpixel) set against one edge of a room, decorative (`aria-hidden`), masked so it dissolves into the ground and never shows a frame, border or corner. It may be desaturated or dimmed (0.55 to 0.6 opacity) when it sits behind text. Each file carries a provenance sidecar (`*.webp.json`).
 
+### Before/after demo
+The app's compare, on the landing page's About room: a public-domain painting and the same one after fek8, in a 12px-rounded frame (it is working media, not atmosphere). A white 46px circular handle on a 2px line, Before and After tags on a dark fill. It rests at 34%, where the new face shows, and sweeps there once when the room first opens (not under reduced motion). A mouse can drag anywhere on the picture; on touch only the handle drags, so swipes still change rooms. Arrow keys, Page Up/Down, Home and End work on the handle.
+
 ### The 3D disguise
 The fek8 mark as a real GLB model (`site/assets/3d/disguise.glb`) in `<model-viewer>`, on a transparent background in a 16:9 stage (square on narrow screens). It turns slowly on its own (22°/s), with a soft contact shadow and a neutral environment. With a fine pointer you can drag it; on touch the swipe stays with the track. The viewer script loads only once the visitor leaves the first room or the page goes idle, with a poster image until then. Auto-rotation stops under reduced motion.
 
