@@ -12,7 +12,7 @@ import fek8.vr_util as vr
 
 from typing import Any, List, Callable
 from fek8.typing import Frame, Face
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, as_completed, wait
 import threading
 from threading import Thread, Lock
 from collections import deque
@@ -768,7 +768,12 @@ class ProcessMgr():
                 subsample_frames = self.implode_pixel_boost(aligned_img, model_output_size, subsample_total)
                 swap_tile = lambda tile: self.swap_tile(p, inputface, target_face, tile)
                 pool = tile_pool() if len(subsample_frames) > 1 else None
-                swap_result_frames = list((pool.map if pool else map)(swap_tile, subsample_frames))
+                if pool:
+                    tiles = [pool.submit(swap_tile, tile) for tile in subsample_frames]
+                    wait(tiles)     # all of them, even if one fails: none may still use the model after this
+                    swap_result_frames = [tile.result() for tile in tiles]
+                else:
+                    swap_result_frames = [swap_tile(tile) for tile in subsample_frames]
                 fake_frame = self.explode_pixel_boost(swap_result_frames, model_output_size, subsample_total, subsample_size)
                 fake_frame = fake_frame.astype(np.uint8)
                 scale_factor = 0.0
