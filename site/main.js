@@ -1,4 +1,4 @@
-// fek8 landing page: a sideways walk through five rooms.
+// fek8 landing page: a sideways walk through four rooms.
 // The track is a native horizontal scroll-snap container, so touch swipes and trackpads just work.
 // This script adds: wheel and keys turn whole pages, the nav follows along, and each room fades by its distance from centre.
 (() => {
@@ -84,7 +84,6 @@
   function setActive(i) {
     index = i;
     document.body.dataset.room = i;
-    if (i > 0) loadViewer();
     if (panels[i].contains(cmp)) sweep();
     navLinks.forEach((a, n) => a.setAttribute('aria-current', n === i ? 'true' : 'false'));
     prev.disabled = i === 0;
@@ -146,7 +145,7 @@
     else if (step) { goTo(index + +step.dataset.step); }
   });
 
-  // ---- the 3D disguise: a real model in <model-viewer>, loaded once the visitor heads past Home
+  // ---- the 3D disguise: a real model in <model-viewer>, worn by the mask on Home
   const model = document.getElementById('disguise3d');
   // keyboard focus lands inside the viewer's shadow DOM, where :focus-visible on the element never matches
   let keyboard = false;
@@ -156,11 +155,11 @@
     model.addEventListener('focusin', () => model.classList.toggle('is-key-focus', keyboard));
     model.addEventListener('focusout', () => model.classList.remove('is-key-focus'));
   }
-  // its three parts come together as the room arrives and drift apart as it leaves: the model carries an
+  // its three parts come together when it first appears, drift apart as Home leaves and meet again on the way back: the model carries an
   // "assemble" animation, 0 s apart to 1 s together, and the scroll position sets the time in it.
-  // "assemble-narrow" keeps the parts closer, so a phone's square stage doesn't cut them off
+  // "assemble-narrow" keeps the parts closer, so the stage, no wider than the mask, doesn't cut them off
   const modelRoom = panels.findIndex((p) => p.contains(model));
-  let partsReady = false, partsAt = 1, partsRaf = 0, partsLast = 0;
+  let partsReady = false, partsAt = 1, partsRaf = 0, partsLast = 0, partsPace = 450; // slower the first time, so it is seen
   function assemble() {
     if (!partsReady || partsRaf) return;
     partsLast = performance.now();
@@ -173,19 +172,20 @@
   function moveParts(now) {
     const goal = partsGoal();
     // follow a little behind the scroll, so the parts click together just after the room stops
-    partsAt += (goal - partsAt) * (1 - Math.exp(-Math.max(0, now - partsLast) / 200));
+    partsAt += (goal - partsAt) * (1 - Math.exp(-Math.max(0, now - partsLast) / partsPace));
     partsLast = now;
     const done = Math.abs(goal - partsAt) < 0.002;
-    if (done) partsAt = goal;
+    if (done) { partsAt = goal; partsPace = 200; }
     model.currentTime = Math.min(partsAt, 0.999); // 1 would wrap round to 0
     partsRaf = done ? 0 : requestAnimationFrame(moveParts);
   }
   if (model) model.addEventListener('load', () => {
+    model.parentElement.classList.add('is-on');
     if (!model.availableAnimations.includes('assemble')) return;
     pickSpread();
     model.pause();
     partsReady = true;
-    partsAt = partsGoal();
+    partsAt = reduce.matches ? 1 : 0;
     assemble();
   });
   function pickSpread() {
@@ -209,8 +209,8 @@
     setControls(); setRotate();
     fine.addEventListener('change', setControls);
     reduce.addEventListener('change', setRotate);
-    // or once the page has settled, so it's ready before they get there
-    setTimeout(() => ('requestIdleCallback' in window ? requestIdleCallback(loadViewer) : loadViewer()), 2500);
+    // after the page itself, so the headline and the mask never wait for the 3D
+    if (document.readyState === 'complete') loadViewer(); else addEventListener('load', loadViewer);
   }
 
   // ---- copy buttons

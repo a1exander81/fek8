@@ -142,8 +142,8 @@ The mark is the disguise from `ui/theme/favicon.svg`: round glasses in off-white
 - Bricolage Grotesque for display, set large and tight; the Mac system face for everything you read.
 - Pill-shaped controls everywhere (999px).
 - Photographs feather into the ground; they are never framed as cards.
-- A real 3D model of the disguise, shown in `<model-viewer>`.
-- Landing page: five full-screen rooms on a horizontal snap track, each fading and drifting by `--s` and `--d`.
+- A real 3D model of the disguise, worn by the hero mask, shown in `<model-viewer>`.
+- Landing page: four full-screen rooms on a horizontal snap track, each fading and drifting by `--s` and `--d`.
 
 ## Colors
 
@@ -191,19 +191,19 @@ A cool, violet-tinted night with off-white text and a single warm yellow accent.
 
 ## Layout
 
-The landing page is a horizontal track: five rooms, each a full viewport (100vw by 100%), in a native `scroll-snap-type: x mandatory` container with `scroll-snap-stop: always`. Touch and trackpads scroll it natively; `site/main.js` turns a vertical wheel, arrow keys, Page Up/Down, Space, Home and End into whole-room steps. A room taller than the screen scrolls vertically first.
+The landing page is a horizontal track: four rooms, each a full viewport (100vw by 100%), in a native `scroll-snap-type: x mandatory` container with `scroll-snap-stop: always`. Touch and trackpads scroll it natively; `site/main.js` turns a vertical wheel, arrow keys, Page Up/Down, Space, Home and End into whole-room steps. A room taller than the screen scrolls vertically first.
 
 Each room holds its copy in a column (max 34rem, 62rem for the steps) inside a gutter of clamp(22px, 6vw, 96px), vertically centred between the top bar (72px) and the bottom navigation zone (104px). Photographs sit absolutely positioned against one edge of the room, alternating sides. Fixed chrome: the top bar (logo left, GitHub pill right), a floating section nav centred at the bottom, previous and next arrows at the gutters, and a 2px progress line along the bottom edge.
 
 At 820px and below the bar shrinks to 64px and the nav zone to 88px, the arrows go, photos move to the top of their room and feather on all sides, copy aligns to the start, and the hint reads "Swipe" instead of "Scroll". The steps grid collapses to one column at 1080px.
 
-**The fade and drift.** On every scroll frame `main.js` writes `--s` (signed distance of the room from the centre, -1 to 1) and `--d` (its absolute size) on each room. Copy fades by `1 - d × 1.6` and drifts `s × 9vw`; photos fade by `1 - d × 1.25` and drift `s × 14vw`, so they lag behind the copy; the 3D stage fades by `1 - d × 1.3` and drifts the other way (`s × -10vw`). Under reduced motion the rooms still fade but nothing drifts, slides or nudges.
+**The fade and drift.** On every scroll frame `main.js` writes `--s` (signed distance of the room from the centre, -1 to 1) and `--d` (its absolute size) on each room. Copy fades by `1 - d × 1.6` and drifts `s × 9vw`; photos fade by `1 - d × 1.25` and drift `s × 14vw`, so they lag behind the copy; the 3D disguise moves with the hero photo it sits on. Under reduced motion the rooms still fade but nothing drifts, slides or nudges.
 
 **The One Idea Per Room Rule.** Each room carries one headline and one idea. New content earns a new room, not a longer one.
 
 ## Elevation & Depth
 
-Depth comes from tonal layering on the violet hue and from light falling off into the dark, not from shadows. Surfaces sit flat; the only shadows on the landing page are the soft drop under the floating section nav and the model's own contact shadow. The app adds a small, soft shadow vocabulary for things that float over content.
+Depth comes from tonal layering on the violet hue and from light falling off into the dark, not from shadows. Surfaces sit flat; the only shadow on the landing page is the soft drop under the floating section nav. The app adds a small, soft shadow vocabulary for things that float over content.
 
 ### Shadow Vocabulary
 - **Float** (`box-shadow: 0 10px 30px oklch(0 0 0 / 0.35)`): the floating section nav on the landing page.
@@ -255,7 +255,7 @@ A public-domain mask photograph (CC0, rawpixel) set against one edge of a room, 
 The app's compare, on the landing page's About room: an openly licensed AI-generated photo of a woman who does not exist, and the same one after fek8, in a 12px-rounded frame (it is working media, not atmosphere). A white 46px circular handle on a 2px line, Before and After tags on a dark fill. It rests in the middle, half old face and half new, and sweeps there once when the room first opens (not under reduced motion). A mouse can drag anywhere on the picture; on touch only the handle drags, so swipes still change rooms. Arrow keys, Page Up/Down, Home and End work on the handle.
 
 ### The 3D disguise
-The fek8 mark as a real GLB model (`site/assets/3d/disguise.glb`) in `<model-viewer>`, on a transparent background in a 16:9 stage (square on narrow screens). It turns slowly on its own (22°/s), with a soft contact shadow and a neutral environment. With a fine pointer you can drag it; on touch the swipe stays with the track. The viewer script loads only once the visitor leaves the first room or the page goes idle, with a poster image until then, and the model loads with it so it is ready before its room. Its three parts (glasses, nose, moustache) come together as the room arrives and drift apart as it leaves: the GLB carries an `assemble` animation (and `assemble-narrow` for the square stage on phones) and `main.js` sets its time from the scroll position. Under reduced motion the parts stay together and auto-rotation stops.
+The fek8 mark as a real GLB model (`site/assets/3d/disguise.glb`) in `<model-viewer>`, worn by the white mask in the hero. Its stage is placed in the photo's own pixels (`--k`, `--fx` and `--fy` in `styles.css`), so the lenses stay on the mask's eyes at every size, tilted 11° with them; the photo is dimmed to 0.66 brightness so the off-white glasses stand out. It turns slowly on its own (22°/s) in a neutral environment, with no contact shadow. With a fine pointer you can drag it; on touch the swipe stays with the track. The viewer script loads after the page itself, so the headline and mask never wait for it, and without it the mask stands alone. Its three parts (glasses, nose, moustache) come together when it first appears and drift apart as Home leaves: the GLB carries an `assemble` animation (and `assemble-narrow` for the narrower stage used here) and `main.js` sets its time. Under reduced motion the parts stay together and auto-rotation stops.
 
 ## Do's and Don'ts
 
