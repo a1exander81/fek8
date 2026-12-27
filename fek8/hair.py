@@ -71,13 +71,16 @@ class HairMatcher:
         self.session = onnxruntime.InferenceSession(model_path(), None, providers=fek8.globals.execution_providers)
         self.input_name = self.session.get_inputs()[0].name
 
-    def segment(self, image):
-        """How likely each spot is hair, and face, on a 256x256 grid."""
+    def classes(self, image):
+        """How likely each spot is background, hair, body skin, face, clothes or something else, on a 256x256 grid."""
         small = cv2.resize(image, (MODEL_SIZE, MODEL_SIZE), interpolation=cv2.INTER_AREA)
         rgb = cv2.cvtColor(small, cv2.COLOR_BGR2RGB).astype(np.float32) / 255
         scores = self.session.run(None, {self.input_name: rgb[None]})[0][0]
         scores = np.exp(scores - scores.max(-1, keepdims=True))
-        scores /= scores.sum(-1, keepdims=True)
+        return scores / scores.sum(-1, keepdims=True)
+
+    def segment(self, image):
+        scores = self.classes(image)
         return scores[..., HAIR], scores[..., FACE]
 
     def photo_look(self, face):
@@ -89,8 +92,9 @@ class HairMatcher:
         return measure(image, _hair_of(hair, box, image.shape), skin)
 
     def find(self, frame):
-        """The hair in a webcam picture, ready for recolour(); None if there is none."""
-        return measure(frame, *self.segment(frame))
+        """The hair in a webcam picture, ready for recolour() (None if there is none), and the picture's classes."""
+        scores = self.classes(frame)
+        return measure(frame, scores[..., HAIR], scores[..., FACE]), scores
 
 
 def _hair_of(hair, box, shape):

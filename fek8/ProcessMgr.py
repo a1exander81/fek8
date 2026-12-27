@@ -570,6 +570,7 @@ class ProcessMgr():
                 return num_faces_found, frame
             
             if self.options.swap_mode == "all":
+                self.options.found_faces = list(faces)
                 for face in faces:
                     num_faces_found += 1
                     temp_frame = self.process_face(self.options.selected_index, face, temp_frame)

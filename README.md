@@ -45,12 +45,12 @@ bash fek8.sh         # then open http://127.0.0.1:7880
 ## What's inside
 
 - **Photos & Video**: click a face in the preview to swap only that person (it stays on them as the video plays), trim clips, face enhancers, masking, and a before/after divider on every result.
-- **Live Cam**: apply a face to your webcam, optionally into a virtual camera for other apps. It can also give your hair the colour and texture of the hair in the photo; its shape and length stay yours.
+- **Live Cam**: apply a face to your webcam, optionally into a virtual camera for other apps. It can also give your hair the colour and texture of the hair in the photo, and draw longer hair on you: shoulder length to very long, straight, wavy or curly.
 - **Face Sets**: build `.fsz` face sets from several photos of one person.
 - **Extras**: video tools (cut, join, frames, re-encode).
 - **Settings**: output formats, codec, threads, memory.
 
-The models live in `models/` (about 5 GB). Each missing model is downloaded once, on first start, from the address in `fek8/core.py` (`MODEL_SOURCE`). The small hair model (16 MB, Google's MediaPipe, Apache 2.0) is downloaded the first time you turn on hair matching in Live Cam. Results land in `output/`.
+The models live in `models/` (about 5 GB). Each missing model is downloaded once, on first start, from the address in `fek8/core.py` (`MODEL_SOURCE`). The small hair model (16 MB, Google's MediaPipe, Apache 2.0) is downloaded the first time you use a hair setting in Live Cam. Results land in `output/`.
 
 ## Use it responsibly
 

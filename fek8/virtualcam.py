@@ -4,6 +4,7 @@ import ui.globals
 import pyvirtualcam
 import threading
 import platform
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 # One camera session at a time. Each session has its own stop flag, so a Stop followed quickly by a
@@ -24,30 +25,40 @@ def is_running():
 def hair_failed(error):
     """Hair matching is an extra: when it breaks, the camera (and the call it feeds) goes on without it."""
     print(f'Hair matching stopped: {error}')
-    return "Hair matching stopped working, so your hair stays as it is. Stop and start the camera to try again."
+    return "Hair matching stopped working, so it's off for now. Stop and start the camera to try again."
 
 
-def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, cam_num, width, height, stop):
+def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, hair_style, cam_num, width, height, stop):
     from fek8.ProcessOptions import ProcessOptions
     from fek8.core import live_swap, get_processing_plugins
     from fek8.hair import HairMatcher, prepare_model, recolour
+    from fek8.hair_strands import LongHair, PLAIN_LOOK
 
     global cam_error, cam_note
 
     # part of the session, before the camera opens: Stop works during the download, and a stopped session never
     # goes on to open the camera. Without the hair model the camera runs all the same
-    matcher = None
-    if match_hair:
+    matcher = long_hair = None
+    if match_hair or hair_style:
         try:
             prepare_model(cancelled=stop.is_set)
             if not stop.is_set():
                 matcher = HairMatcher()
+                if hair_style:
+                    long_hair = LongHair(*hair_style)
+        except ImportError as e:
+            matcher = None
+            print(f'Long hair is off: {e}')
+            cam_note = "Long hair needs a new add-on. Quit fek8, run 'bash fek8.sh setup' in Terminal, then start it again."
         except Exception as e:
+            matcher = None
             print(f'Hair matching is off: {e}')
             if not stop.is_set():
                 cam_note = ("Couldn't get the hair model ready, so your hair stays as it is. Check your internet connection, "
                             "then stop and start the camera to try again.")
     if stop.is_set():
+        if long_hair:
+            long_hair.close()
         return
 
     print('Starting capture')
@@ -100,21 +111,27 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
                 options.selected_index = picked if 0 <= picked < len(faces) else 0
                 try:
                     face = faces[options.selected_index].faces[0] if matcher else None
-                    if matcher and face is not look_of:
+                    if match_hair and matcher and face is not look_of:
                         look, look_of = matcher.photo_look(face), face
-                        cam_note = None if look else ("There isn't enough hair showing in this face's photo to copy, so your own "
-                                                      "hair stays as it is. Try a photo that shows the whole head.")
+                        cam_note = None if look else ("There isn't enough hair showing in this face's photo to copy, so your "
+                                                      "hair keeps its own colour. Try a photo that shows the whole head.")
                 except Exception as e:
                     matcher = look = None
                     cam_note = hair_failed(e)
                 # find the hair while the face is being swapped: together they take little longer than the face alone
-                camera = frame.copy() if look else None
-                hair = hair_worker.submit(matcher.find, camera) if look else None
+                needs_hair = matcher and (look or long_hair)
+                camera = frame.copy() if needs_hair else None
+                hair = hair_worker.submit(matcher.find, camera) if needs_hair else None
+                options.found_faces = []
                 frame = live_swap(frame, options, faces)
                 try:
-                    found = hair.result() if hair else None
-                    if found:
+                    found, classes = hair.result() if hair else (None, None)
+                    if found and look:
                         frame = recolour(frame, camera, found, look)
+                    if hair and long_hair:
+                        # on the nearest person, in the photo's hair colour, or their own when that isn't asked for
+                        nearest = max(options.found_faces, key=lambda f: f.bbox[3] - f.bbox[1], default=None)
+                        frame = long_hair.draw(frame, nearest, look or found or PLAIN_LOOK, classes, time.monotonic())
                 except Exception as e:
                     matcher = look = None
                     cam_note = hair_failed(e)
@@ -129,14 +146,17 @@ def virtualcamera(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair,
         stop.set()
         if hair_worker:
             hair_worker.shutdown()
+        if long_hair:
+            long_hair.close()
         if cam:
             cam.close()
         cap.release()
         print('Camera stopped')
 
 
-def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, cam_number, resolution):
-    """Start a camera session, or join the one already running (another page may have started it)."""
+def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, hair_style, cam_number, resolution):
+    """Start a camera session, or join the one already running (another page may have started it).
+    hair_style: None for your own hair, or the length, style and volume for LongHair."""
     global cam_thread, cam_stop, cam_error, cam_note, cam_to_obs
 
     with _lock:
@@ -151,7 +171,7 @@ def start_virtual_cam(swap_model, streamobs, use_xseg, use_mouthrestore, match_h
         ui.globals.ui_camera_frame = None
         cam_stop = threading.Event()
         cam_thread = threading.Thread(target=virtualcamera, daemon=True,
-                                      args=[swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, int(cam_number), width, height, cam_stop])
+                                      args=[swap_model, streamobs, use_xseg, use_mouthrestore, match_hair, hair_style, int(cam_number), width, height, cam_stop])
         cam_thread.start()
 
 
