@@ -49,30 +49,31 @@ model_swap_choices = ["InSwapper 128", "ReSwapper 128", "ReSwapper 256"]
 
 no_face_choices = ["Use untouched original frame","Retry rotated", "Skip Frame", "Skip Frame if no similar face", "Use last swapped"]
 # Quality presets. Measured on an Apple M4 (16 GB), one face, 1080p frames:
-# seconds a frame at the frames-at-a-time shown, and the face close-ups compared side by side.
-#   Fast  0.11 s  InSwapper 128, 128px, no enhancer (soft, loses fine detail)
-#   Fair  0.24 s  InSwapper 128, 256px, no enhancer (clearly sharper, about 2x Fast)
-#   Pro   0.56 s  adds GFPGAN, which sharpens eyes, teeth and skin (timed on a full 1,573-frame clip)
-#   Ultra 2.7 s   512px, 2 swap passes, GPEN: most detail, closest to the face photo
+# seconds a frame at the frames-at-a-time shown, and the face close-ups compared side by side. Timed on
+# 30 to 300 frames with a cool Mac and the models loaded; after long heavy use it took up to 1.8x as long.
+#   Fast  0.09 s  InSwapper 128, 128px, no enhancer (soft, loses fine detail)
+#   Fair  0.21 s  InSwapper 128, 256px, no enhancer (clearly sharper, about 2x Fast)
+#   Pro   0.35 s  adds GFPGAN, which sharpens eyes, teeth and skin
+#   Ultra 1.8 s   512px, 2 swap passes, GPEN: most detail, closest to the face photo
 # ReSwapper looked airbrushed next to InSwapper at every size, and a third swap pass added grain,
 # so no preset uses them. More than 2 frames at a time gained nothing once an enhancer runs.
 SWAP_PRESETS = {
     'Fast': dict(model='InSwapper 128', upscale='128px', steps=1, enhancer='None', blend=0.65, threads=4,
                  gain='The quickest. Good for a first look, or a long video when speed matters most.',
                  cost='The face comes out softer, with less fine detail.',
-                 time='a photo takes under a second; a minute of video about 4 min'),
+                 time='a photo takes under half a second; a minute of video about 3 min'),
     'Fair': dict(model='InSwapper 128', upscale='256px', steps=1, enhancer='None', blend=0.65, threads=4,
                  gain='A clearly sharper face for about twice the time of Fast. The everyday choice.',
                  cost='No face enhancer, so eyes and teeth stay a little soft.',
-                 time='a photo takes about a second; a minute of video about 8 min'),
+                 time='a photo takes about half a second; a minute of video about 7 min'),
     'Pro': dict(model='InSwapper 128', upscale='256px', steps=1, enhancer='GFPGAN', blend=0.65, threads=2,
                 gain='Adds the GFPGAN enhancer: crisp eyes, teeth and skin.',
-                cost='About twice as slow as Fair, and it uses a little more memory.',
-                time='a photo takes about 2 s; a minute of video about 17 min'),
+                cost='Nearly twice as slow as Fair, and it uses a little more memory.',
+                time='a photo takes under a second; a minute of video about 11 min'),
     'Ultra': dict(model='InSwapper 128', upscale='512px', steps=2, enhancer='GPEN', blend=0.65, threads=2,
                   gain='The most detail and the closest likeness: 512px, two swap passes and the GPEN enhancer.',
                   cost='The slowest by far. Best for photos and short clips.',
-                  time='a photo takes about 6 s; a minute of video about an hour and a half'),
+                  time='a photo takes about 4 s; a minute of video about an hour'),
 }
 
 
@@ -99,7 +100,9 @@ def preset_note(name):
     return ('<div class="fs-preset-note">'
             f'<p><strong>Good:</strong> {preset["gain"]}</p>'
             f'<p><strong>Trade-off:</strong> {preset["cost"]}</p>'
-            f'<p class="fs-preset-time">On an M4 Mac, one face: {preset["time"]}.</p></div>')
+            f'<p class="fs-preset-time">On an M4 Mac, one face: {preset["time"]}. '
+            'The first photo takes up to 10 s more while the models load, and long videos can take up to '
+            'twice as long once the Mac gets hot.</p></div>')
 
 
 def on_preset(name):
