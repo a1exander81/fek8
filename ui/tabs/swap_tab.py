@@ -52,8 +52,8 @@ no_face_choices = ["Use untouched original frame","Retry rotated", "Skip Frame",
 # seconds a frame at the frames-at-a-time shown, and the face close-ups compared side by side.
 #   Fast  0.11 s  InSwapper 128, 128px, no enhancer (soft, loses fine detail)
 #   Fair  0.24 s  InSwapper 128, 256px, no enhancer (clearly sharper, about 2x Fast)
-#   Pro   1.25 s  adds GFPGAN, which sharpens eyes, teeth and skin; enhancers use 2 to 7 GB
-#   Ultra 4.3 s   512px, 2 swap passes, GPEN: most detail, closest to the face photo
+#   Pro   0.56 s  adds GFPGAN, which sharpens eyes, teeth and skin (timed on a full 1,573-frame clip)
+#   Ultra 2.7 s   512px, 2 swap passes, GPEN: most detail, closest to the face photo
 # ReSwapper looked airbrushed next to InSwapper at every size, and a third swap pass added grain,
 # so no preset uses them. More than 2 frames at a time gained nothing once an enhancer runs.
 SWAP_PRESETS = {
@@ -67,12 +67,12 @@ SWAP_PRESETS = {
                  time='a photo takes about a second; a minute of video about 8 min'),
     'Pro': dict(model='InSwapper 128', upscale='256px', steps=1, enhancer='GFPGAN', blend=0.65, threads=2,
                 gain='Adds the GFPGAN enhancer: crisp eyes, teeth and skin.',
-                cost='About 5 times slower than Fair, and it uses more memory.',
-                time='a photo takes about 2 s; a minute of video about 40 min'),
+                cost='About twice as slow as Fair, and it uses a little more memory.',
+                time='a photo takes about 2 s; a minute of video about 17 min'),
     'Ultra': dict(model='InSwapper 128', upscale='512px', steps=2, enhancer='GPEN', blend=0.65, threads=2,
                   gain='The most detail and the closest likeness: 512px, two swap passes and the GPEN enhancer.',
                   cost='The slowest by far. Best for photos and short clips.',
-                  time='a photo takes about 6 s; a minute of video over 2 hours'),
+                  time='a photo takes about 6 s; a minute of video about an hour and a half'),
 }
 
 
