@@ -122,6 +122,86 @@
   patch();
   addPipButtons();
 
+  // trim bar (ui/trim_bar.py): drag a handle to cut the ends off, click the strip to see that frame
+  const tbClock = (s) => {
+    const t = Math.round(Math.max(0, s) * 10);
+    return `${Math.floor(t / 600)}:${String(Math.floor(t / 10) % 60).padStart(2, "0")}.${t % 10}`;
+  };
+  const tbNum = (tb, k) => Number(tb.dataset[k]);
+  const tbNow = (tb, frame) => tb.style.setProperty("--f", (frame - 0.5) / tbNum(tb, "total"));
+  // the first or last frame that stays in: what the preview shows for that handle
+  const tbEdge = (tb, side) => (side === "start" ? tbNum(tb, "start") + 1 : tbNum(tb, "end"));
+  const tbMove = (tb, side, cut) => {
+    const total = tbNum(tb, "total"), start = tbNum(tb, "start"), end = tbNum(tb, "end");
+    const v = side === "start" ? Math.min(end - 1, Math.max(0, Math.round(cut))) : Math.max(start + 1, Math.min(total, Math.round(cut)));
+    tb.dataset[side] = String(v);
+    tb.style.setProperty(side === "start" ? "--s" : "--e", v / total);
+    const h = tb.querySelector(`.fs-tb-handle.${side}`);
+    const text = tbClock(v / tbNum(tb, "fps"));
+    h.setAttribute("aria-valuenow", String(v));
+    h.setAttribute("aria-valuetext", text);
+    h.querySelector(".fs-tb-time").textContent = text;
+    tb.querySelector(".fs-tb-handle.start").setAttribute("aria-valuemax", String(tbNum(tb, "end") - 1));
+    tb.querySelector(".fs-tb-handle.end").setAttribute("aria-valuemin", String(tbNum(tb, "start") + 1));
+    tbNow(tb, tbEdge(tb, side));
+  };
+  // both ends go along each time, so a report that overtakes another loses nothing
+  const tbSend = (tb, frame) => tb.dispatchEvent(new CustomEvent("fs-trim", {
+    bubbles: true, detail: { key: tb.dataset.key, start: tbNum(tb, "start"), end: tbNum(tb, "end"), frame },
+  }));
+  document.addEventListener("pointerdown", (e) => {
+    const tb = e.target.closest && e.target.closest(".fs-tb");
+    if (!tb || e.button !== 0) return;
+    const r = tb.getBoundingClientRect();
+    const total = tbNum(tb, "total");
+    const at = (x) => ((x - r.left) / r.width) * total;
+    const h = e.target.closest(".fs-tb-handle");
+    if (!h) {
+      const frame = Math.min(total, Math.max(1, Math.floor(at(e.clientX)) + 1));
+      tbNow(tb, frame);
+      tbSend(tb, frame);
+      return;
+    }
+    e.preventDefault();
+    h.focus({ preventScroll: true });
+    const side = h.dataset.side;
+    const from = tbNum(tb, side);
+    const grab = at(e.clientX) - from;   // hold the handle where it was grabbed, so it doesn't jump
+    const move = (ev) => tbMove(tb, side, at(ev.clientX) - grab);
+    const end = () => {
+      h.removeEventListener("pointermove", move);
+      h.removeEventListener("pointerup", end);
+      h.removeEventListener("pointercancel", end);
+      delete h.dataset.drag;
+      if (tbNum(tb, side) !== from) tbSend(tb, tbEdge(tb, side));
+    };
+    h.dataset.drag = "";
+    h.setPointerCapture(e.pointerId);
+    h.addEventListener("pointermove", move);
+    h.addEventListener("pointerup", end);
+    h.addEventListener("pointercancel", end);
+  });
+  document.addEventListener("keydown", (e) => {
+    const h = e.target.closest && e.target.closest(".fs-tb-handle");
+    if (!h) return;
+    const tb = h.closest(".fs-tb"), side = h.dataset.side, v = tbNum(tb, side);
+    const second = Math.max(1, Math.round(tbNum(tb, "fps")));
+    const d = e.shiftKey ? 10 : 1;
+    const next = { ArrowLeft: v - d, ArrowDown: v - d, ArrowRight: v + d, ArrowUp: v + d, PageDown: v - second, PageUp: v + second, Home: 0, End: tbNum(tb, "total") }[e.key];
+    if (next === undefined) return;
+    e.preventDefault();
+    tbMove(tb, side, next);
+    // a held key moves many frames: report once it rests
+    clearTimeout(tb._send);
+    tb._send = setTimeout(() => tbSend(tb, tbEdge(tb, side)), 250);
+  });
+  // the line on the strip follows the Frame slider
+  document.addEventListener("input", (e) => {
+    const tb = e.target.closest && e.target.closest("#fs-frame") && document.querySelector(".fs-tb");
+    const frame = Number(e.target.value);
+    if (tb && frame >= 1 && frame <= tbNum(tb, "total")) tbNow(tb, frame);
+  });
+
   // drag anywhere on the picture
   document.addEventListener("pointerdown", (e) => {
     const frame = e.target.closest && e.target.closest(".fs-cmp-frame");

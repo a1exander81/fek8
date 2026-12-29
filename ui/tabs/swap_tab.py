@@ -18,6 +18,7 @@ import gradio as gr
 import fek8.utilities as util
 import fek8.globals
 import ui.globals
+import ui.trim_bar as trim_bar
 from fek8.face_util import extract_face_images, create_blank_image, get_all_faces, clamp_cut_values
 from fek8.ProcessMgr import match_picked_faces
 from fek8.capturer import get_video_frame, get_video_frame_total, get_image_frame, find_first_visible_frame
@@ -150,6 +151,10 @@ def swap_tab():
                     bt_use_face_from_preview = gr.Button("Use face from this frame", variant='secondary', size='sm', elem_classes=["fs-quiet"], min_width=180)
                 gr.Markdown("Click a face in the preview to swap only that person. Click it again to let go.", elem_id="fs-pick-hint")
                 preview_frame_num = gr.Slider(1, 2, value=1, label="Frame", info='0:00:00', step=1.0, interactive=True, elem_id="fs-frame")
+                with gr.Group(elem_id="fs-trimbar"):
+                    trim_strip = gr.HTML(elem_id="fs-trim-strip")
+                    # fek8.js sends "fs-trim" when a handle is let go or the strip is clicked
+                    trim_range = gr.HTML(elem_id="fs-trim-range", js_on_load="element.addEventListener('fs-trim', (e) => trigger('release', e.detail));")
                 with gr.Row(elem_id="fs-trim", equal_height=True):
                     text_frame_clip = gr.Markdown(gen_processing_text(0, 0), elem_id="fs-trim-text")
                     set_frame_start = gr.Button("Set as start", size='sm', elem_classes=["fs-quiet"], min_width=100)
@@ -273,8 +278,8 @@ def swap_tab():
     max_face_distance.release(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
 
     forced_fps.change(fn=on_fps_changed, inputs=[forced_fps], show_progress='hidden')
-    bt_destfiles.change(fn=on_destfiles_changed, inputs=[bt_destfiles], outputs=[preview_frame_num, text_frame_clip], show_progress='hidden').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
-    bt_destfiles.select(fn=on_destfiles_selected, outputs=[preview_frame_num, text_frame_clip, forced_fps], show_progress='hidden').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
+    bt_destfiles.change(fn=on_destfiles_changed, inputs=[bt_destfiles], outputs=[preview_frame_num, text_frame_clip, trim_range, trim_strip], show_progress='hidden').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden').then(fn=show_trim_strip, outputs=[trim_strip], show_progress='hidden')
+    bt_destfiles.select(fn=on_destfiles_selected, outputs=[preview_frame_num, text_frame_clip, forced_fps, trim_range, trim_strip], show_progress='hidden').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden').then(fn=show_trim_strip, outputs=[trim_strip], show_progress='hidden')
     bt_destfiles.clear(fn=on_clear_destfiles, outputs=[target_faces, selected_face_detection])
     resultfiles.select(fn=on_resultfiles_selected, inputs=[resultfiles], outputs=[resultimage, resultvideo, fs_compare])
 
@@ -308,8 +313,10 @@ def swap_tab():
     fake_preview.change(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs)
     preview_frame_num.release(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden', )
     bt_use_face_from_preview.click(fn=on_use_face_from_selected, show_progress='full', inputs=[bt_destfiles, preview_frame_num], outputs=[dynamic_face_selection, face_selection, target_faces, selected_face_detection])
-    set_frame_start.click(fn=on_set_frame, inputs=[set_frame_start, preview_frame_num], outputs=[text_frame_clip])
-    set_frame_end.click(fn=on_set_frame, inputs=[set_frame_end, preview_frame_num], outputs=[text_frame_clip])
+    set_frame_start.click(fn=on_set_frame, inputs=[set_frame_start, preview_frame_num], outputs=[text_frame_clip, trim_range])
+    set_frame_end.click(fn=on_set_frame, inputs=[set_frame_end, preview_frame_num], outputs=[text_frame_clip, trim_range])
+    # always_last: letting go again while the preview is still catching up must not be lost
+    trim_range.release(fn=on_trim_bar, outputs=[text_frame_clip, preview_frame_num], show_progress='hidden', trigger_mode='always_last').success(fn=on_preview_frame_changed, inputs=previewinputs, outputs=previewoutputs, show_progress='hidden')
 
 
 def on_mask_top_changed(mask_offset):
@@ -725,26 +732,72 @@ def on_toggle_masking(previewimage, mask):
         return gr.Image(visible=False), gr.ImageEditor(value={"background": previewimage, "layers": layers, "composite": None}, visible=True)
     return gr.Image(visible=True), gr.ImageEditor(visible=False)
 
-def gen_processing_text(start, end):
-    if start == 0 and end == 0:
+def gen_processing_text(start, end, total=0):
+    if end == 0 or (start == 0 and end == total):
         return 'Swaps the whole file'
-    return f'Swaps frames {start}–{end}'
+    if end - start == 1:
+        return f'Swaps frame {end}'
+    return f'Swaps frames {start + 1}–{end}'
+
+
+def trim_text(entry):
+    return gen_processing_text(entry.startframe, entry.endframe, entry.frames)
+
+
+def trim_range_html(entry, frame_num):
+    return trim_bar.bar_html(entry.filename, entry.startframe, entry.endframe, entry.frames, util.detect_fps(entry.filename), frame_num)
+
+
+def set_trim(entry, start=None, end=None):
+    """Change the part to swap, keeping at least one frame. An end that isn't given stays where it is."""
+    total = entry.frames or entry.endframe
+    if start is None:
+        end = max(entry.startframe + 1, min(int(end), total))
+        start = entry.startframe
+    else:
+        # with both given, only each other limits them: the old end may be out of date
+        limit = entry.endframe if end is None else max(1, min(int(end), total))
+        start, end = max(0, min(int(start), limit - 1)), limit
+    entry.startframe, entry.endframe = start, end
+
 
 def on_set_frame(sender:str, frame_num):
-    global selected_preview_index, list_files_process
-    
     idx = selected_preview_index
-    if list_files_process[idx].endframe == 0:
-        return gen_processing_text(0,0)
+    if idx >= len(list_files_process) or list_files_process[idx].endframe == 0:
+        return gen_processing_text(0,0), ''
     
-    start = list_files_process[idx].startframe
-    end = list_files_process[idx].endframe
+    # both ends include the frame in the preview
+    entry = list_files_process[idx]
     if sender.lower().endswith('start'):
-        list_files_process[idx].startframe = min(frame_num, end)
+        set_trim(entry, start=frame_num - 1)
     else:
-        list_files_process[idx].endframe = max(frame_num, start)
-    
-    return gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe)
+        set_trim(entry, end=frame_num)
+    return trim_text(entry), trim_range_html(entry, frame_num)
+
+
+def on_trim_bar(evt: gr.EventData):
+    """A handle was let go, or the strip clicked: keep the new part and show that frame."""
+    data = evt._data or {}
+    idx = selected_preview_index
+    if idx >= len(list_files_process) or data.get('key') != trim_bar.file_key(list_files_process[idx].filename):
+        gr.Warning('This page is out of date. Reload it to trim.')
+        return gr.skip(), gr.skip()
+    entry = list_files_process[idx]
+    set_trim(entry, data.get('start'), data.get('end'))
+    return trim_text(entry), gr.Slider(value=max(1, min(int(data['frame']), entry.frames)))
+
+
+def show_trim_strip():
+    """The pictures behind the trim bar. They take a second on a long video, so they come after the preview."""
+    idx = selected_preview_index
+    if idx >= len(list_files_process) or list_files_process[idx].frames < 2:
+        return ''
+    filename = list_files_process[idx].filename
+    strip = trim_bar.strip_html(filename)
+    # another file may have been picked meanwhile; its own strip is on the way
+    if selected_preview_index >= len(list_files_process) or list_files_process[selected_preview_index].filename != filename:
+        return gr.skip()
+    return strip
 
 
 def on_preview_mask(swap_model, frame_num, files, clip_text, mask_engine):
@@ -1096,7 +1149,7 @@ def on_destfiles_changed(destfiles):
     if destfiles is None or len(destfiles) < 1:
         list_files_process.clear()
         selected_preview_index = 0
-        return frame_slider(1), ''
+        return frame_slider(1), '', '', ''
 
     # The list to process must mirror the Target box exactly: same files, same order. Appending
     # here kept files from earlier uploads, so the wrong frame counts showed and stale files were swapped.
@@ -1118,13 +1171,15 @@ def on_destfiles_changed(destfiles):
             current_video_fps = util.detect_fps(filename)
     else:
         total_frames = 1
-    if list_files_process[idx].endframe == 0:
-        list_files_process[idx].endframe = total_frames
+    entry = list_files_process[idx]
+    entry.frames = total_frames
+    if entry.endframe == 0:
+        entry.endframe = total_frames
     if total_frames > 1:
         # open on the first frame with picture, not frame 1: many clips start on black
-        first_frame = max(list_files_process[idx].startframe, 1) if list_files_process[idx].startframe > 0 else find_first_visible_frame(filename)
-        return frame_slider(total_frames, first_frame), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe)
-    return frame_slider(1), ''
+        first_frame = entry.startframe + 1 if entry.startframe > 0 else find_first_visible_frame(filename)
+        return frame_slider(total_frames, first_frame), trim_text(entry), trim_range_html(entry, first_frame), ''
+    return frame_slider(1), '', '', ''
 
 
 def on_destfiles_selected(evt: gr.SelectData):
@@ -1142,11 +1197,13 @@ def on_destfiles_selected(evt: gr.SelectData):
             list_files_process[idx].endframe = total_frames 
     else:
         total_frames = 1
+    entry = list_files_process[idx]
+    entry.frames = total_frames
     
     if total_frames > 1:
-        first_frame = list_files_process[idx].startframe if list_files_process[idx].startframe > 0 else find_first_visible_frame(filename)
-        return frame_slider(total_frames, first_frame), gen_processing_text(list_files_process[idx].startframe,list_files_process[idx].endframe), fps
-    return frame_slider(1), gen_processing_text(0,0), fps
+        first_frame = entry.startframe + 1 if entry.startframe > 0 else find_first_visible_frame(filename)
+        return frame_slider(total_frames, first_frame), trim_text(entry), fps, trim_range_html(entry, first_frame), ''
+    return frame_slider(1), gen_processing_text(0,0), fps, '', ''
 
 
 def on_resultfiles_selected(evt: gr.SelectData, files):
