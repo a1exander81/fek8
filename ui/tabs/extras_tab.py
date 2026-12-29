@@ -126,8 +126,15 @@ def on_extras_create_video_from_gif(files,fps):
     gifs = [f.name for f in files if util.has_extension(f.name, ['gif'])]
     if not gifs:
         gr.Warning('Add a GIF first.')
+    used = set()
     for f in gifs:
-        destfile = util.get_destfilename_from_path(f, fek8.globals.output_path, '_gif.' + fek8.globals.CFG.output_video_format)
+        # GIFs from different folders can share a name; the Mac also treats a.gif and A.gif as the same file
+        number, destfile = 1, None
+        while destfile is None or destfile.lower() in used:
+            ending = '_gif' if number == 1 else f'_gif_{number}'
+            destfile = util.get_destfilename_from_path(f, fek8.globals.output_path, f'{ending}.{fek8.globals.CFG.output_video_format}')
+            number += 1
+        used.add(destfile.lower())
         if ffmpeg.create_video_from_gif(f, destfile, fps):
             resultfiles.append(destfile)
         else:

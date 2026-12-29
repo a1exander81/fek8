@@ -27,16 +27,33 @@ def cut_video(original_video: str, cut_video: str, start_frame: int, end_frame: 
     num_frames = end_frame - start_frame
 
     if reencode:
-        run_ffmpeg(['-ss',  format(start_time, ".2f"), '-i', original_video, '-c:v', fek8.globals.video_encoder, '-c:a', 'aac', '-frames:v', str(num_frames), cut_video])
+        run_ffmpeg(['-ss',  format(start_time, ".2f"), '-i', original_video] + video_settings() + ['-c:a', 'aac', '-frames:v', str(num_frames), cut_video])
     else:
         run_ffmpeg(['-ss',  format(start_time, ".2f"), '-i', original_video,  '-frames:v', str(num_frames), '-c:v' ,'copy','-c:a' ,'copy', cut_video])
 
+def video_settings() -> List[str]:
+    """The codec and quality chosen in Settings, as they are now: the copies in fek8.globals are only
+    refreshed when a swap starts."""
+    return ['-c:v', fek8.globals.CFG.output_video_codec, '-crf', str(fek8.globals.CFG.video_quality)]
+
+
 def has_sound(video: str) -> bool:
-    try:
-        out = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', video])
-        return len(out.strip()) > 0
-    except (OSError, subprocess.CalledProcessError):
-        return False
+    """Raises if the file can't be checked, so a clip never loses its sound without a word."""
+    out = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', video])
+    return len(out.strip()) > 0
+
+
+def shown_size(video: str) -> tuple:
+    """Width and height as a player shows them: some cameras store pixels that aren't square."""
+    cap = cv2.VideoCapture(video)
+    width, height = cap.get(cv2.CAP_PROP_FRAME_WIDTH), cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+    num, den = cap.get(cv2.CAP_PROP_SAR_NUM), cap.get(cv2.CAP_PROP_SAR_DEN)
+    sideways = int(cap.get(cv2.CAP_PROP_ORIENTATION_META)) % 180 != 0
+    cap.release()
+    if num > 0 and den > 0:
+        # OpenCV turns the frame upright but not the pixel shape
+        width *= den / num if sideways else num / den
+    return max(2, round(width / 2) * 2), max(2, int(height) // 2 * 2)
 
 
 def join_videos(videos: List[str], dest_filename: str, simple: bool) -> bool:
@@ -53,16 +70,17 @@ def join_videos(videos: List[str], dest_filename: str, simple: bool) -> bool:
 
     # Re-encode: ffmpeg only joins clips of the same shape, so every clip is fitted into the first one's
     # size (black bars, never stretched) and frame rate. A clip without sound gets silence.
-    cap = cv2.VideoCapture(videos[0])
-    width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    cap.release()
-    width, height = max(2, width // 2 * 2), max(2, height // 2 * 2)
+    width, height = shown_size(videos[0])
     fps = util.detect_fps(videos[0]) or 25.0
-    sound = [has_sound(v) for v in videos]
+    try:
+        sound = [has_sound(v) for v in videos]
+    except (OSError, subprocess.CalledProcessError) as e:
+        print(f'Could not check the clips for sound: {e}')
+        return False
     inputs, chains, pads = [], [], ''
     for i, v in enumerate(videos):
         inputs.extend(['-i', v])
-        chains.append(f'[{i}:v:0]scale={width}:{height}:force_original_aspect_ratio=decrease,'
+        chains.append(f'[{i}:v:0]scale=iw*sar:ih,setsar=1,scale={width}:{height}:force_original_aspect_ratio=decrease,'
                       f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]')
         pads += f'[v{i}]'
         if any(sound):
@@ -78,8 +96,7 @@ def join_videos(videos: List[str], dest_filename: str, simple: bool) -> bool:
         maps += ['-map', '[outa]']
     else:
         chains.append(f'{pads}concat=n={len(videos)}:v=1:a=0[outv]')
-    return run_ffmpeg(inputs + ['-filter_complex', ';'.join(chains)] + maps
-                      + ['-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), dest_filename])
+    return run_ffmpeg(inputs + ['-filter_complex', ';'.join(chains)] + maps + video_settings() + [dest_filename])
 
 
 def extract_frames(target_path : str, trim_frame_start, trim_frame_end, fps : float) -> bool:
@@ -95,7 +112,7 @@ def extract_frames(target_path : str, trim_frame_start, trim_frame_end, fps : fl
 def create_video(target_path: str, dest_filename: str, fps: float = 24.0, temp_directory_path: str = None) -> bool:
     if temp_directory_path is None:
         temp_directory_path = util.get_temp_directory_path(target_path)
-    return run_ffmpeg(['-r', str(fps), '-i', os.path.join(temp_directory_path, f'%06d.{fek8.globals.CFG.output_image_format}'), '-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), '-pix_fmt', 'yuv420p', '-vf', 'colorspace=bt709:iall=bt601-6-625:fast=1', '-y', dest_filename])
+    return run_ffmpeg(['-r', str(fps), '-i', os.path.join(temp_directory_path, f'%06d.{fek8.globals.CFG.output_image_format}'), *video_settings(), '-pix_fmt', 'yuv420p', '-vf', 'colorspace=bt709:iall=bt601-6-625:fast=1', '-y', dest_filename])
 
 
 def create_gif_from_video(video_path: str, gif_path):
@@ -120,8 +137,8 @@ def create_gif_from_video(video_path: str, gif_path):
 def create_video_from_gif(gif_path: str, output_path: str, fps: float = 0) -> bool:
     """fps 0 keeps the GIF's own speed; anything else plays its frames at that rate."""
     speed = ['-r', str(fps)] if fps > 0 else []
-    return run_ffmpeg(speed + ['-i', gif_path, '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
-                               '-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), '-movflags', '+faststart', output_path])
+    return run_ffmpeg(speed + ['-i', gif_path, '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p']
+                      + video_settings() + ['-movflags', '+faststart', output_path])
 
 
 def repair_video(original_video: str, final_video : str):
