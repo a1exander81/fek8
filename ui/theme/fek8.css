@@ -232,6 +232,38 @@ input[type="range"] { accent-color: var(--fs-flash); }
 #fs-trim { background: var(--fs-surface); border-radius: 999px; padding: 4px 4px 4px 16px; }
 #fs-trim-text { flex: 1 1 auto !important; color: var(--fs-text-2); font-size: 13.5px; }
 #fs-trim-text p { margin: 0; }
+
+/* trim bar: the video's frames, with a handle at each end of the part to swap */
+#fs-trimbar, #fs-trimbar > .styler { display: grid !important; background: transparent !important; border: 0 !important; overflow: visible !important; }
+#fs-trimbar:not(:has(.fs-tb)) { display: none !important; }
+#fs-trim-strip, #fs-trim-range { grid-area: 1 / 1; min-width: 0; padding: 0 !important; overflow: visible !important; }
+#fs-trimbar { margin-top: 14px; padding: 0 14px !important; }
+.fs-tb, .fs-tb-strip { height: 56px; }
+#fs-trim-strip { background: var(--fs-surface-2) !important; border-radius: 6px; min-height: 56px; }
+.fs-tb-strip { display: flex; border-radius: 6px; overflow: hidden; }
+.fs-tb-strip img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; }
+.fs-tb { position: relative; z-index: 1; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.fs-tb > span { position: absolute; top: 0; bottom: 0; }
+.fs-tb-off { background: var(--fs-scrim); }
+.fs-tb-off.before { left: 0; width: calc(var(--s) * 100%); }
+.fs-tb-off.after { right: 0; width: calc((1 - var(--e)) * 100%); }
+.fs-tb-keep { left: calc(var(--s) * 100%); right: calc((1 - var(--e)) * 100%); box-shadow: inset 0 2px var(--fs-flash), inset 0 -2px var(--fs-flash); }
+.fs-tb-now { left: calc(var(--f) * 100% - 1px); width: 2px; background: var(--fs-on-media); box-shadow: var(--fs-shadow-edge); pointer-events: none; }
+.fs-tb-handle { width: 14px; background: var(--fs-flash); cursor: ew-resize; touch-action: none; }
+.fs-tb-handle.start { left: calc(var(--s) * 100% - 14px); border-radius: 6px 0 0 6px; }
+.fs-tb-handle.end { left: calc(var(--e) * 100%); border-radius: 0 6px 6px 0; }
+.fs-tb-handle:hover, .fs-tb-handle[data-drag] { background: var(--fs-flash-hover); }
+.fs-tb-handle:focus-visible { outline: 2px solid var(--fs-text); outline-offset: 2px; }
+.fs-tb-handle::before { content: ""; position: absolute; inset: 20px 6px; border-radius: 2px; background: var(--fs-flash-ink); }
+.fs-tb-handle::after { content: ""; position: absolute; inset: 0; }       /* a wider place to grab */
+.fs-tb-handle.start::after { left: -12px; }
+.fs-tb-handle.end::after { right: -12px; }
+.fs-tb-time { position: absolute; bottom: calc(100% + 4px); color: var(--fs-text-2) !important; font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+/* the times sit outside the part that is kept, so they don't collide when it is short; near an edge of
+   the bar they slide back inside, and the other one makes room */
+.fs-tb-handle.start .fs-tb-time { left: 0; transform: translateX(calc((14px - 100%) * min(1, var(--s) * 12) - 40px * max(0, 1 - (1 - var(--s)) * 12))); }
+.fs-tb-handle.end .fs-tb-time { right: 0; transform: translateX(calc((100% - 14px) * min(1, (1 - var(--e)) * 12) + 40px * max(0, 1 - var(--e) * 12))); }
+
 #fs-face-pick { background: var(--fs-surface); border-radius: 16px; padding: 8px; border: 1px solid var(--fs-flash); }
 
 :is(#fs-panel, .fs-panel) {
@@ -389,6 +421,7 @@ button.fs-danger:hover:not(:disabled) { background: var(--fs-danger-wash) !impor
 /* 4. an empty stage shows no video tools; phones keep the empty stage short */
 :is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-preview-tools,
 :is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-frame,
+:is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-trimbar,
 :is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-trim { display: none !important; }
 @media (max-width: 1100px) {
   :is(#fs-stage, .fs-stage):has(#fs-preview > .empty) #fs-preview { height: 320px !important; min-height: 0; }

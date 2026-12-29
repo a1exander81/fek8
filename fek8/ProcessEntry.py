@@ -5,3 +5,4 @@ class ProcessEntry:
         self.startframe = start
         self.endframe = end
         self.fps = fps
+        self.frames = 0     # how many frames the file has, once it has been opened
