@@ -1,6 +1,7 @@
 
 import os
 import subprocess
+import cv2
 import fek8.globals
 import fek8.utilities as util
 
@@ -30,29 +31,55 @@ def cut_video(original_video: str, cut_video: str, start_frame: int, end_frame: 
     else:
         run_ffmpeg(['-ss',  format(start_time, ".2f"), '-i', original_video,  '-frames:v', str(num_frames), '-c:v' ,'copy','-c:a' ,'copy', cut_video])
 
-def join_videos(videos: List[str], dest_filename: str, simple: bool):
+def has_sound(video: str) -> bool:
+    try:
+        out = subprocess.check_output(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index', '-of', 'csv=p=0', video])
+        return len(out.strip()) > 0
+    except (OSError, subprocess.CalledProcessError):
+        return False
+
+
+def join_videos(videos: List[str], dest_filename: str, simple: bool) -> bool:
     if simple:
         txtfilename = util.resolve_relative_path('../temp')
+        os.makedirs(txtfilename, exist_ok=True)
         txtfilename = os.path.join(txtfilename, 'joinvids.txt')
         with open(txtfilename, "w", encoding="utf-8") as f:
             for v in videos:
-                 v = v.replace('\\', '/')
-                 f.write(f"file {v}\n")
-        commands = ['-f', 'concat', '-safe', '0', '-i', f'{txtfilename}', '-vcodec', 'copy', f'{dest_filename}']
-        run_ffmpeg(commands)
+                # quoted, so names with spaces work; a quote inside the name is closed, escaped and reopened
+                v = v.replace('\\', '/').replace("'", "'\\''")
+                f.write(f"file '{v}'\n")
+        return run_ffmpeg(['-f', 'concat', '-safe', '0', '-i', txtfilename, '-c', 'copy', dest_filename])
 
+    # Re-encode: ffmpeg only joins clips of the same shape, so every clip is fitted into the first one's
+    # size (black bars, never stretched) and frame rate. A clip without sound gets silence.
+    cap = cv2.VideoCapture(videos[0])
+    width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    cap.release()
+    width, height = max(2, width // 2 * 2), max(2, height // 2 * 2)
+    fps = util.detect_fps(videos[0]) or 25.0
+    sound = [has_sound(v) for v in videos]
+    inputs, chains, pads = [], [], ''
+    for i, v in enumerate(videos):
+        inputs.extend(['-i', v])
+        chains.append(f'[{i}:v:0]scale={width}:{height}:force_original_aspect_ratio=decrease,'
+                      f'pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p[v{i}]')
+        pads += f'[v{i}]'
+        if any(sound):
+            if sound[i]:
+                chains.append(f'[{i}:a:0]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]')
+            else:
+                # concat fills the rest of the clip with silence itself, except for the last one, which may end early
+                chains.append(f'anullsrc=r=48000:cl=stereo,atrim=duration=0.1,aformat=sample_fmts=fltp[a{i}]')
+            pads += f'[a{i}]'
+    maps = ['-map', '[outv]']
+    if any(sound):
+        chains.append(f'{pads}concat=n={len(videos)}:v=1:a=1[outv][outa]')
+        maps += ['-map', '[outa]']
     else:
-        inputs = []
-        filter = ''
-        for i,v in enumerate(videos):
-            inputs.append('-i')
-            inputs.append(v)
-            filter += f'[{i}:v:0][{i}:a:0]'
-        run_ffmpeg([" ".join(inputs), '-filter_complex', f'"{filter}concat=n={len(videos)}:v=1:a=1[outv][outa]"', '-map', '"[outv]"', '-map', '"[outa]"', dest_filename])    
-
-        #     filter += f'[{i}:v:0][{i}:a:0]'
-        # run_ffmpeg([" ".join(inputs), '-filter_complex', f'"{filter}concat=n={len(videos)}:v=1:a=1[outv][outa]"', '-map', '"[outv]"', '-map', '"[outa]"', dest_filename])    
-
+        chains.append(f'{pads}concat=n={len(videos)}:v=1:a=0[outv]')
+    return run_ffmpeg(inputs + ['-filter_complex', ';'.join(chains)] + maps
+                      + ['-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), dest_filename])
 
 
 def extract_frames(target_path : str, trim_frame_start, trim_frame_end, fps : float) -> bool:
@@ -90,10 +117,11 @@ def create_gif_from_video(video_path: str, gif_path):
 
 
 
-def create_video_from_gif(gif_path: str, output_path):
-    fps = util.detect_fps(gif_path)
-    filter = """scale='trunc(in_w/2)*2':'trunc(in_h/2)*2',format=yuv420p,fps=10"""
-    run_ffmpeg(['-i', gif_path, '-vf', f'"{filter}"', '-movflags', '+faststart', '-shortest', output_path])
+def create_video_from_gif(gif_path: str, output_path: str, fps: float = 0) -> bool:
+    """fps 0 keeps the GIF's own speed; anything else plays its frames at that rate."""
+    speed = ['-r', str(fps)] if fps > 0 else []
+    return run_ffmpeg(speed + ['-i', gif_path, '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p',
+                               '-c:v', fek8.globals.video_encoder, '-crf', str(fek8.globals.video_quality), '-movflags', '+faststart', output_path])
 
 
 def repair_video(original_video: str, final_video : str):

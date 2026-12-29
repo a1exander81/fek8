@@ -105,12 +105,15 @@ def on_join_videos(files, chk_encode):
     filenames = []
     for f in files:
         filenames.append(f.name)
-    destfile = util.get_destfilename_from_path(filenames[0], fek8.globals.output_path, '_join')
+    # a re-encoded clip uses the video format in Settings; a plain join keeps the clips' own
+    ending = f'_join.{fek8.globals.CFG.output_video_format}' if chk_encode else '_join'
+    destfile = util.get_destfilename_from_path(filenames[0], fek8.globals.output_path, ending)
     sorted_filenames = util.sort_filenames_ignore_path(filenames)        
-    ffmpeg.join_videos(sorted_filenames, destfile, not chk_encode)
     resultfiles = []
-    if os.path.isfile(destfile):
+    if ffmpeg.join_videos(sorted_filenames, destfile, not chk_encode):
         resultfiles.append(destfile)
+    elif chk_encode:
+        gr.Warning('These videos could not be joined.')
     else:
         gr.Warning('Joining failed. Try again with Re-encode on.')
     return resultfiles
@@ -119,15 +122,16 @@ def on_extras_create_video_from_gif(files,fps):
     if files is None:
         return None
     
-    filenames = []
     resultfiles = []
-    for f in files:
-        filenames.append(f.name)
-
-    destfilename = os.path.join(fek8.globals.output_path, "img2video." + fek8.globals.CFG.output_video_format)
-    ffmpeg.create_video_from_gif(filenames[0], destfilename)
-    if os.path.isfile(destfilename):
-        resultfiles.append(destfilename)
+    gifs = [f.name for f in files if util.has_extension(f.name, ['gif'])]
+    if not gifs:
+        gr.Warning('Add a GIF first.')
+    for f in gifs:
+        destfile = util.get_destfilename_from_path(f, fek8.globals.output_path, '_gif.' + fek8.globals.CFG.output_video_format)
+        if ffmpeg.create_video_from_gif(f, destfile, fps):
+            resultfiles.append(destfile)
+        else:
+            gr.Warning(f'{os.path.basename(f)} could not be turned into a video.')
     return resultfiles
 
 
